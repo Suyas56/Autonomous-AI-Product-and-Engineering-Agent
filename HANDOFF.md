@@ -13,3 +13,7 @@ Windows Node 22.18.0. The recovered baseline has 72 files and 40 passing engine 
 - Citation IDs and limited term overlap for PRDs are checked. Claim entailment, source reliability and clarification relevance require human assessment. A negative search does not prove a feature is absent. History uses lexical similarity within requester scope. No embedding store or automatic similarity merges. The model can miss semantic conflicts across keys. Explicit conflict entry remains available.
 - PRDs, ticket creation, attestation and updates are operator-triggered. Non-code outcomes depend on a stakeholder's recorded observation. There is no external CRM, GitHub PR, issue tracker, or production write integration. No hosted deployment. No database migrations. No real business or customer data.
 - A service can change model availability or throttle calls. Provider token counts are partial if a response lacks usage. No billing rate was assumed. Prior failed attempts are included. Follow [the evaluation notes](evaluation/README.md) before presenting scores.
+
+## Verification notes
+
+A fresh local clone completed npm ci, typecheck, seed, CLI audit and all 53 tests on Windows. With no provider key a new case escalated after bounded failures. Development credential rotation in that clone invalidated the old token and authenticated the replacement without losing the workflow. Chrome opened the local console and its case views. The recording predates four additional engine checks, so it displays 49. The release results contain 53.

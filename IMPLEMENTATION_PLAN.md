@@ -1,24 +1,12 @@
-# Implementation plan (as built, and what remains)
+# Implementation checklist
 
-## Built, in order
-1. Engine core: orchestrator loop, schema validation, policy rules, SQLite state, hash-chained audit.
-2. Shadow patch validation and approval gate; apply with re-check and revert.
-3. Org memory and policy search; source and DB tools; test runner.
-4. PRD generation with evidence checks and versioning.
-5. Approval security: seeded actors, token auth, ownership-based approvers, replay/self-approval/stale/hash checks.
-6. Sandbox extensions: calling-hours policy, dialer config and code and tests, app log, API fixtures, governance.json.
-7. Failure injection (failed tests, unavailable tools).
-8. Product module: requirements, conflicts, tickets, follow-ups, resolution validation, confirm, reopen.
-9. CLI for all operations.
-10. Scenario tests (5), security tests (10), product tests (9), decision-validation tests, orchestrator tests, PRD tests.
-11. Documentation set in the repo root.
+The recovered baseline is preserved in Git. The original plan was extended in this order.
 
-## Remaining, by priority
-1. Run `npm run eval:live` with a key. Record the result.
-2. Scenario-named tests for 1–4 with paraphrases and unseen requests (scripted).
-3. Retrieved-content prompt-injection test.
-4. Historical issue retrieval and semantic duplicate detection (the `issues` table is unused).
-5. Optional GitHub PR integration behind config; record the PR only from the API response.
-6. Frontend against `API_CONTRACT.md`.
-7. Concurrency test for two processes on one workflow.
-8. SSO and token rotation for approvers.
+1. Verify the assignment, code, 40 tests and seeded failures.
+2. Restrict execution, recheck approved bytes, add local Git review and harden the provider.
+3. Add evidence-based retries, historical retrieval, conflict handling and versioned PRD files.
+4. Expose the shared engine over authenticated HTTP and build the console.
+5. Exercise 16 live prompts, measure the five mandatory scenarios, retain failures and verify a temporary repair.
+6. Package the recorded walkthrough, review limitations and check a clean installation.
+
+See [coverage](REQUIREMENTS_MATRIX.md) for results. Recommended future work includes native container verification, an external identity provider, transactional recovery across file writes, a configured Git remote and independent evaluation of citation quality.
