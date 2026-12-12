@@ -78,3 +78,7 @@ Model calls use a JSON request, HTTPS or local loopback, per-request timeout and
 Shadow validation applies exact edits in a copy. The runner stages an allowlisted disposable tree. The default WebAssembly path pins trusted host files by digest, strips types and evaluates the guest aggregate through QuickJS with JSON-only input and output. Each guest gets 16 MiB heap, a 512 KiB stack and an 800 ms interrupt deadline. The entire suite gets 30 seconds and a sanitized environment. Docker mode runs native Node tests in a non-root read-only container with no network, a bounded tmpfs, one CPU, 256 MiB and 64 PIDs. No automatic fallback. Passing requires the registered eight tests and a successful exit.
 
 A passing candidate creates local base and review commits in a dedicated repository. Approval rechecks governance, target, base, workflow version and recomputed result digest. A failed post-apply test restores the original. Ticket, requirement and follow-up changes can invalidate resolution confirmation. Human corrections are preserved in messages, prior requirements and PRD files. The history tool retrieves same-requester cases, including recent messages and PRD version hashes.
+
+## Combined workspace
+
+The browser uses the scoped workspace endpoint to aggregate case records. Collections runs a fixed read-only probe in the isolated runner. Account invitations and scrypt-derived credentials use the actor store. Password sessions are held in process memory. The audit stream binds each product review to the PRD version, content digest and reviewer.

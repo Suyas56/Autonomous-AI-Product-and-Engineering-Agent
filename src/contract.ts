@@ -7,6 +7,16 @@ const list = z.array(text.max(500)).max(12);
 const empty = z.strictObject({});
 const review = z.strictObject({ approvalId: key, note: text.optional() });
 export const evaluation = z.strictObject({ name: z.enum(cases.map((c) => c[0])) });
+export const login = z.strictObject({
+  email: z.string().trim().toLowerCase().max(160).email(),
+  password: z.string().min(12).max(160),
+});
+export const register = login.extend({
+  invitation: z
+    .string()
+    .trim()
+    .regex(/^[a-f0-9]{48}$/),
+});
 export const intake = z.strictObject({ problem: text });
 export const commands = {
   run: empty,
@@ -14,7 +24,18 @@ export const commands = {
   approve: review,
   reject: review,
   prd: empty,
-  reviewprd:z.strictObject({version:z.number().int().positive(),sha256:z.string().regex(/^[a-f0-9]{64}$/),ticketId:key.optional()}),
+  reviseprd: z.strictObject({
+    version: z.number().int().positive(),
+    sha256: z.string().regex(/^[a-f0-9]{64}$/),
+    problem: text.min(20),
+    metrics: list.min(1),
+    acceptance: list.min(1),
+  }),
+  reviewprd: z.strictObject({
+    version: z.number().int().positive(),
+    sha256: z.string().regex(/^[a-f0-9]{64}$/),
+    ticketId: key.optional(),
+  }),
   requirement: z.strictObject({
     key,
     statement: text,

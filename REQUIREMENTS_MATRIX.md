@@ -1,6 +1,6 @@
 # Release coverage
 
-Updated 13 December 2026 IST. The 40-test recovered baseline is retained. [Engine results](evaluation/ENGINE.md) cover 53 deterministic checks. [Live evaluations](evaluation/README.md) report real provider calls and earlier failures separately. The original assignment was read from Downloads and is not bundled.
+Updated 13 December 2026 IST. The 40-test recovered baseline is retained. [Engine results](evaluation/ENGINE.md) cover 57 deterministic checks. [Live evaluations](evaluation/README.md) report real provider calls and earlier failures separately. The original assignment was read from Downloads and is not bundled.
 
 | Requirement | Implementation and evidence | Remaining limitation |
 |---|---|---|
@@ -11,7 +11,7 @@ Updated 13 December 2026 IST. The 40-test recovered baseline is retained. [Engin
 | 5. Failed fix | Live regression captures 7 passes, 1 failure and escalation. Paraphrase recovered to a validated candidate. Tests assert the working tree is unchanged. | Fixed budgets can end a promising investigation. |
 | Context and learning | Bounded conversation and evidence, ranked policies, same-requester lexical retrieval, exact open-case reuse, message provenance, accepted decisions and revisions. | No embeddings, universal semantic duplicate detection or model training. |
 | Dynamic planning | Zod validation, evidence IDs, supported hypotheses, rejected decisions, tool limits, retries, clarification deduplication and escalation. | No guarantee of entailment or complete requirements. |
-| Identity and approval | Server tokens, case visibility, review role from governance, no self-approval, version and byte checks, replay rejection, approval audit and local rotation. | Shared organization staff access. Demo identities. |
+| Identity and approval | Invited requester accounts, demo tokens, version-bound PRD sign-off, case visibility, review role from governance, no self-approval, version and byte checks, replay rejection, approval audit and local rotation. | Shared organization staff access. Demo identities. |
 | Isolation | Pinned fixtures, WASM guest, restricted environment and timeouts. Tests exercise missing host bindings and modified fixture rejection. Docker mode implemented. | Only aggregate supported in WASM. Docker unverified. |
 | Engineering investigation | SQLite, API fixtures, logs, source and regression evidence. Integration tests reconcile real synthetic populations. | Agent selects a subset per request. Fixture sample differs from current database. |
 | Product ownership | Versioned PRDs, stakeholder sign-off on requirements, owner and blocker checks, follow-ups, progress, observed delivery, validation, confirmation and reopen. | Operator initiates documents, tickets and follow-ups. No automatic external notifications. |

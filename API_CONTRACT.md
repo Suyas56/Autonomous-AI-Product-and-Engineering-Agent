@@ -2,6 +2,12 @@
 
 Run `npm start`. The same-origin console uses `/api` and `Authorization: Bearer <token>`. JSON success wraps `data`, failures wrap `error` with `code` and `message`. Use `src/contract.ts` for typed request bodies, `CaseView` and response envelopes. `GET /api/contract` provides JSON Schemas. Read `GET /api/me`, `/api/cases`, `/api/cases/{id}`, `/api/knowledge?q=...`, `/api/evaluations` and `/api/audit`. Create via `POST /api/cases` with `{"problem":"..."}`. Send JSON to `POST /api/cases/{id}/{action}`. Poll detail every 2 seconds during a run. Start, answer, approve, reject and run continue until a pause. No token in URLs.
 
+## Workspace and accounts
+
+- `GET /api/workspace` returns the authenticated case board, reviews and activity. `GET /api/collections` measures the shared synthetic ledger in isolation.
+- Admin `POST /api/invite` takes `{}`. The code expires after 24 hours. `POST /api/register` accepts `email`, `password` and `invitation`. `POST /api/login` takes the same credentials without the invitation. Both return a requester session token. `POST /api/logout` invalidates that session. Sessions expire after eight hours or a server restart.
+- `POST /api/cases/{id}/reviseprd` takes `version`, `sha256`, `problem`, `metrics` and `acceptance`. Send the current version and digest with `reviewprd` to approve. Only an independent product manager or administrator may sign. Include `ticketId` to align a stale ticket. Cases without a PRD keep the original ticket flow.
+
 ## HTTP endpoints
 
 Routes below are relative to `/api`. POST requires `Content-Type: application/json` with at most 32 KiB. 240 API requests per IP/minute and 24 writes per actor/minute. Error codes include 400 invalid fields, 401 missing token, 403 role denial, 404 unknown route or case, 409 conflict or busy, 413/415 size/media, 422 rejected draft, 429 limit and 503 provider unavailable. Planning failures can instead surface as case escalation.

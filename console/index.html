@@ -5,7 +5,9 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>ResolveOS | Operations</title>
     <link rel="stylesheet" href="/console.css" />
-    <script src="/console.js" defer></script><script src="/workspace.js" defer></script><script src="/views.js" defer></script>
+    <script src="/console.js" defer></script>
+    <script src="/workspace.js" defer></script>
+    <script src="/views.js" defer></script>
   </head>
   <body>
     <div id="error" role="alert" hidden></div>
@@ -16,36 +18,82 @@
           <small>WORKSPACE ACCESS</small>
           <h1>Welcome back</h1>
           <p>Sign in to investigate issues, review changes and track delivery.</p>
-          <label for="secret">Access token</label>
-          <input id="secret" type="password" autocomplete="off" placeholder="Paste your role token" required />
-          <button>Sign in</button>
-          <div class="or">or</div>
-          <label class="file" for="credentials">Open demo credentials</label>
-          <input type="file" accept=".json" id="credentials" hidden/>
-          <div id="roles"></div>
-          <p class="hint">Select <code>data/demo-tokens.json</code> from this project. Only the selected token is sent to the local server.</p>
+          <div id="modes">
+            <button type="button" class="mode on">Demo</button><button type="button" class="mode">Sign in</button
+            ><button type="button" class="mode">Register</button>
+          </div>
+          <div id="member" hidden>
+            <label for="email">Email</label><input type="email" id="email" autocomplete="username" disabled required />
+            <label for="password">Password</label
+            ><input
+              type="password"
+              id="password"
+              autocomplete="current-password"
+              minlength="12"
+              placeholder="At least 12 characters"
+              disabled
+              required
+            />
+            <div id="invite-field" hidden>
+              <label for="invitation">Invitation from administrator</label
+              ><input id="invitation" type="password" autocomplete="off" disabled required />
+            </div>
+          </div>
+          <div id="token-field">
+            <label for="secret">Access token</label>
+            <input id="secret" type="password" autocomplete="off" placeholder="Paste your role token" required />
+          </div>
+          <button id="submit-login">Sign in</button>
+          <div id="demo-options">
+            <div class="or">or</div>
+            <label class="file" for="credentials">Open demo credentials</label>
+            <input type="file" accept=".json" id="credentials" hidden />
+            <div id="roles"></div>
+            <p class="hint">
+              Select <code>data/demo-tokens.json</code> from this project. Only the selected token is sent to the local
+              server.
+            </p>
+          </div>
         </form>
         <footer>Local workspace &nbsp; / &nbsp; Synthetic data</footer>
       </section>
       <section class="art">
         <div class="orb">
-        <svg viewBox="0 0 600 470" role="img" aria-label="Connected layers of the workspace">
-          <defs>
-            <linearGradient id="glass" x2="1" y2="1"><stop stop-color="#d5edff" stop-opacity=".78"/><stop offset="1" stop-color="#73a6ff" stop-opacity=".2"/></linearGradient>
-            <linearGradient id="lid" x2="1" y2=".7"><stop stop-color="white"/><stop offset="1" stop-color="#9dcaff"/></linearGradient>
-            <path id="layer" d="M116 133 Q97 122 116 111 L280 20 Q300 9 320 20 L484 111 Q503 122 484 133 L320 226 Q300 237 280 226Z"/>
-          </defs>
-          <g fill="none" stroke="#b3d6ff" opacity=".62" stroke-dasharray="5 6">
-          <path d="M0 63L300 233L600 63M0 394L300 224L600 394M300 20V452M108 120V340M492 120V340"/>
-          </g>
-          <g stroke="#e2f4ff" stroke-width="1.6" fill="url(#glass)">
-          <use href="#layer" y="198"/><use href="#layer" y="139"/><use href="#layer" y="80"/>
-          <use href="#layer" y="30" fill="#6ba4ff"/><use href="#layer" y="20" fill="url(#lid)"/>
-          </g>
-          <path d="M224 142L290 105L322 123L256 160ZM276 165L342 128L374 146L308 183Z" fill="#225bde"/>
-          <g fill="white"><circle cx="108" cy="125" r="5"/><circle cx="492" cy="328" r="5"/><circle cx="300" cy="429" r="5"/></g>
-        </svg></div>
-        <h2>From first report to verified fix.</h2><p>One workspace for product and engineering.</p>
+          <svg viewBox="0 0 600 470" role="img" aria-label="Connected layers of the workspace">
+            <defs>
+              <linearGradient id="glass" x2="1" y2="1">
+                <stop stop-color="#d5edff" stop-opacity=".78" />
+                <stop offset="1" stop-color="#73a6ff" stop-opacity=".2" />
+              </linearGradient>
+              <linearGradient id="lid" x2="1" y2=".7">
+                <stop stop-color="white" />
+                <stop offset="1" stop-color="#9dcaff" />
+              </linearGradient>
+              <path
+                id="layer"
+                d="M116 133 Q97 122 116 111 L280 20 Q300 9 320 20 L484 111 Q503 122 484 133 L320 226 Q300 237 280 226Z"
+              />
+            </defs>
+            <g fill="none" stroke="#b3d6ff" opacity=".62" stroke-dasharray="5 6">
+              <path d="M0 63L300 233L600 63M0 394L300 224L600 394M300 20V452M108 120V340M492 120V340" />
+            </g>
+            <g stroke="#e2f4ff" stroke-width="1.6" fill="url(#glass)">
+              <use href="#layer" y="198" />
+              <use href="#layer" y="139" />
+              <use href="#layer" y="80" />
+              <use href="#layer" y="30" fill="#6ba4ff" />
+              <use href="#layer" y="20" fill="url(#lid)" />
+            </g>
+            <path d="M224 142L290 105L322 123L256 160ZM276 165L342 128L374 146L308 183Z" fill="#225bde" />
+            <g fill="white">
+              <circle cx="108" cy="125" r="5" />
+              <circle cx="492" cy="328" r="5" />
+              <circle cx="300" cy="429" r="5" />
+            </g>
+          </svg>
+        </div>
+        <h2>From first report to verified fix.</h2>
+        <p>One workspace for product and engineering.</p>
       </section>
     </main>
     <div id="desk" hidden>
@@ -56,16 +104,30 @@
         <div id="identity"></div>
       </aside>
       <main id="space">
-        <header><button id="menu" aria-label="Toggle menu">Menu</button><div id="crumb"></div><div class="right"><button id="find">Search cases</button><span id="health"></span></div></header>
-        <article><div id="title"></div><nav></nav><div id="content"></div></article>
+        <header>
+          <button id="menu" aria-label="Toggle menu">Menu</button>
+          <div id="crumb"></div>
+          <div class="right"><button id="find">Search cases</button><span id="health"></span></div>
+        </header>
+        <article>
+          <div id="title"></div>
+          <nav></nav>
+          <div id="content"></div>
+        </article>
       </main>
     </div>
     <dialog id="modal">
       <form id="intake">
         <button type="button" id="close" aria-label="Close">x</button>
-        <small>CASE INTAKE</small><h2>Start an investigation</h2>
+        <small>CASE INTAKE</small>
+        <h2>Start an investigation</h2>
         <label for="problem">What happened, or what do you want to improve?</label>
-        <textarea id="problem" maxlength="4000" required placeholder="Describe the problem in your own words..."></textarea>
+        <textarea
+          id="problem"
+          maxlength="4000"
+          required
+          placeholder="Describe the problem in your own words..."
+        ></textarea>
         <p>Use synthetic data only. Your configured model will receive this case and relevant evidence.</p>
         <button>Start investigation</button>
       </form>

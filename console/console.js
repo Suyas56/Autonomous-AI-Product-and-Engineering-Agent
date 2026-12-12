@@ -13,14 +13,15 @@ const el = (tag, text, cls) => {
 };
 const pretty = (s) => s.replaceAll('_', ' ');
 const out = $('#content');
-function fail(e){
-  const target=$('#modal').open?$('#modal p'):$('#error');
-  target.textContent=e.message;target.hidden=false;
-  if(target.id==='error')setTimeout(()=>target.hidden=true,6500);
+function fail(e) {
+  const target = $('#modal').open ? $('#modal p') : $('#error');
+  target.textContent = e.message;
+  target.hidden = false;
+  if (target.id === 'error') setTimeout(() => (target.hidden = true), 6500);
 }
 const go = async (fn) => {
   try {
-    $('#error').hidden=true;
+    $('#error').hidden = true;
     await fn();
   } catch (e) {
     fail(e);
@@ -64,22 +65,27 @@ function section(title, text, cls) {
   return s;
 }
 function heading(text, meta = '') {
-  $('#crumb').textContent='Workspace   /   '+active;
+  $('#crumb').textContent = 'Workspace   /   ' + active;
   $('#title').replaceChildren(el('small', meta), el('h1', text));
   $('nav').replaceChildren();
   out.replaceChildren();
 }
-async function queue(){
-  const data=await api('workspace');
-  work=data.cases;
-  policies=data.policies;
-  $('#health').textContent=data.integrity.ok?'Audit intact':'Audit alert';
-  $('#health').className=data.integrity.ok?'intact':'broken';
+async function queue() {
+  const data = await api('workspace');
+  work = data.cases;
+  policies = data.policies;
+  $('#health').textContent = data.integrity.ok ? 'Audit intact' : 'Audit alert';
+  $('#health').className = data.integrity.ok ? 'intact' : 'broken';
   return work;
 }
-async function select(key,area='Conversation'){
-  id=key; tab=area; view=null; serial++;
-  active='Cases';highlight();window.scrollTo(0,0);
+async function select(key, area = 'Conversation') {
+  id = key;
+  tab = area;
+  view = null;
+  serial++;
+  active = 'Cases';
+  highlight();
+  window.scrollTo(0, 0);
   await refresh();
 }
 async function refresh() {
@@ -109,15 +115,15 @@ function form(label, op, fields, values = {}) {
     const i = el(
       Array.isArray(hint)
         ? 'select'
-        : ['text', 'statement', 'reason', 'description'].includes(name)
+        : ['text', 'statement', 'reason', 'description', 'problem', 'acceptance', 'metrics'].includes(name)
           ? 'textarea'
           : 'input',
     );
     if (Array.isArray(hint)) hint.forEach((x) => i.append(el('option', x)));
     else i.placeholder = hint;
-    if(name==='dueAt')i.type='datetime-local';
+    if (name === 'dueAt') i.type = 'datetime-local';
     i.name = name;
-    i.required = !['blockedBy', 'alternatives', 'note','dueAt'].includes(name);
+    i.required = !['blockedBy', 'alternatives', 'note', 'dueAt'].includes(name);
     wrap.append(i);
     f.append(wrap);
   }
@@ -134,7 +140,7 @@ function form(label, op, fields, values = {}) {
             .split(';')
             .map((x) => x.trim())
             .filter(Boolean);
-        else if (v.trim()) data[k] = k==='dueAt'?new Date(v).toISOString():v.trim();
+        else if (v.trim()) data[k] = k === 'dueAt' ? new Date(v).toISOString() : v.trim();
       try {
         await act(op, data);
       } finally {
@@ -148,10 +154,7 @@ function draw() {
   const v = view,
     w = v.workflow;
   heading(w.problem, w.id + '   /   ' + w.requestedBy + '   /   STEP ' + w.step);
-  $('#title').append(
-    badge(w.status),
-    document.createTextNode('   ' + (w.classificationLabel || 'Unclassified')),
-  );
+  $('#title').append(badge(w.status), document.createTextNode('   ' + (w.classificationLabel || 'Unclassified')));
   for (const t of ['Conversation', 'Investigation', 'Review', 'Product', 'Delivery', 'Audit'])
     $('nav').append(
       button(
@@ -168,7 +171,7 @@ function draw() {
       if (m.role !== 'tool')
         section(m.role.toUpperCase() + '   ' + new Date(m.createdAt).toLocaleTimeString(), m.content, m.role);
     if (w.status === 'awaiting_user') form('Send answer', 'answer', { text: 'Answer the open questions' });
-    if(w.status==='running' && w.inFlight)section('INVESTIGATING','Processing step '+w.step+'...');
+    if (w.status === 'running' && w.inFlight) section('INVESTIGATING', 'Processing step ' + w.step + '...');
     if (w.status === 'running' && !w.inFlight) out.append(button('Continue case', () => act('run')));
     if (w.status === 'awaiting_approval')
       out.append(
@@ -215,11 +218,32 @@ function draw() {
     }
   }
   if (tab === 'Product') {
-    if(v.review){
-      const r=v.review;
-      const card=section('PRD v'+r.version,r.approvedBy?'Approved by '+r.approvedBy:r.changed?'Inputs changed. Generate a new draft.':r.open?'Resolve stakeholder conflicts before review.':!r.intact?'Document integrity check failed.':'Awaiting independent product review.');
-      if(!r.approvedBy&&!r.open&&!r.changed&&r.intact&&['product_manager','administrator'].includes(user.role)&&r.author!==user.id&&w.requestedBy!==user.id)
-        card.append(button('Approve PRD v'+r.version,()=>act('reviewprd',{version:r.version,sha256:r.sha256})));
+    if (v.review) {
+      const r = v.review;
+      const card = section(
+        'PRD v' + r.version,
+        r.approvedBy
+          ? 'Approved by ' + r.approvedBy
+          : r.changed
+            ? 'Inputs changed. Generate a new draft.'
+            : r.open
+              ? 'Resolve stakeholder conflicts before review.'
+              : !r.intact
+                ? 'Document integrity check failed.'
+                : 'Awaiting independent product review.',
+      );
+      if (
+        !r.approvedBy &&
+        !r.open &&
+        !r.changed &&
+        r.intact &&
+        ['product_manager', 'administrator'].includes(user.role) &&
+        r.author !== user.id &&
+        w.requestedBy !== user.id
+      )
+        card.append(
+          button('Approve PRD v' + r.version, () => act('reviewprd', { version: r.version, sha256: r.sha256 })),
+        );
     }
     for (const c of v.conflicts) {
       section(c.id + '   /   ' + c.status, c.description);
@@ -228,7 +252,7 @@ function draw() {
     }
     for (const r of v.requirements) {
       detail(r.key + ' v' + r.version + ' / ' + r.status, r, true);
-      if (r.status === 'approved' && (!v.review||v.review.approvedBy))
+      if (r.status === 'approved' && (!v.review || v.review.approvedBy))
         out.append(
           button('Prepare engineering ticket', () => {
             tab = 'Delivery';
@@ -249,7 +273,57 @@ function draw() {
     }
     out.append(button('Generate PRD', () => act('prd')));
     for (const r of [...v.prds].reverse())
-      detail('PRD v' + r.version + ' / ' + (r.intact ? 'hash verified' : 'check failed'), r.markdown, true);
+      detail(
+        'PRD v' + r.version + ' / ' + (r.intact ? 'hash verified' : 'check failed'),
+        r.markdown,
+        r.version === v.review?.version,
+      );
+    if (
+      v.draft &&
+      v.review?.intact &&
+      !v.review.changed &&
+      (user.id === w.requestedBy || ['administrator', 'product_manager'].includes(user.role))
+    ) {
+      const editor = el('details');
+      editor.append(el('summary', 'Revise the current document'));
+      form(
+        'Save new PRD version',
+        'reviseprd',
+        { problem: 'Problem and scope', metrics: 'Separate with ;', acceptance: 'Separate with ;' },
+        { version: v.review.version, sha256: v.review.sha256 },
+      );
+      const fields = out.lastElementChild;
+      fields.elements.namedItem('problem').value = v.draft.problem;
+      fields.elements.namedItem('metrics').value = v.draft.metrics.join('; ');
+      fields.elements.namedItem('acceptance').value = v.draft.acceptanceCriteria.join('; ');
+      editor.append(fields);
+      out.append(editor);
+    }
+    if (v.draft && v.review?.approvedBy) {
+      const card = section('ASSIGN FROM APPROVED PRD', 'Select a requirement to prepare an engineering ticket.');
+      for (const req of v.draft.requirements)
+        card.append(
+          button(
+            req.id + ' / ' + req.statement,
+            () => {
+              tab = 'Delivery';
+              draw();
+              const field = $('input[name=title]');
+              field.value =
+                'PRD v' +
+                v.review.version +
+                ' ' +
+                req.id +
+                ' / ' +
+                req.statement +
+                ' / Acceptance: ' +
+                v.draft.acceptanceCriteria.join('; ');
+              field.focus();
+            },
+            'plain',
+          ),
+        );
+    }
     form('Add requirement version', 'requirement', {
       key: 'Stable requirement key',
       statement: 'What must change?',
@@ -260,11 +334,19 @@ function draw() {
     form('Flag conflict', 'conflict', { keyA: 'First key', keyB: 'Second key', description: 'Competing expectations' });
   }
   if (tab === 'Delivery') {
-    if(v.review?.staleTickets.length){
-      const r=v.review;
-      const card=section('REVIEW REQUIRED','Check scope against PRD v'+r.version+' for '+r.staleTickets.join(', '));
-      if(r.approvedBy&&['product_manager','administrator'].includes(user.role))for(const ticketId of r.staleTickets)
-        card.append(button('Confirm alignment of '+ticketId,()=>act('reviewprd',{version:r.version,sha256:r.sha256,ticketId})));
+    if (v.review?.staleTickets.length) {
+      const r = v.review;
+      const card = section(
+        'REVIEW REQUIRED',
+        'Check scope against PRD v' + r.version + ' for ' + r.staleTickets.join(', '),
+      );
+      if (r.approvedBy && ['product_manager', 'administrator'].includes(user.role))
+        for (const ticketId of r.staleTickets)
+          card.append(
+            button('Confirm alignment of ' + ticketId, () =>
+              act('reviewprd', { version: r.version, sha256: r.sha256, ticketId }),
+            ),
+          );
     }
     for (const t of v.tickets)
       form(
@@ -273,17 +355,19 @@ function draw() {
         { status: ['open', 'in_progress', 'blocked', 'done', 'reopened'] },
         { ticketId: t.id },
       );
-    if(v.review&&!v.review.approvedBy)section('TICKET CREATION LOCKED','Approve the current PRD in Product before assigning work.');
-    else form('Create ticket', 'ticket', {
-      title: 'Work to deliver',
-      owner: ['engineer', 'finance-ops', 'compliance', 'product-manager', 'requester', 'administrator'],
-      blockedBy: 'Ticket IDs separated with ;',
-    });
+    if (v.review && !v.review.approvedBy)
+      section('TICKET CREATION LOCKED', 'Approve the current PRD in Product before assigning work.');
+    else
+      form('Create ticket', 'ticket', {
+        title: 'Work to deliver',
+        owner: ['engineer', 'finance-ops', 'compliance', 'product-manager', 'requester', 'administrator'],
+        blockedBy: 'Ticket IDs separated with ;',
+      });
     for (const f of v.followups) {
       const row = section(f.id + ' / ' + f.status, f.text);
       if (f.status === 'pending') row.append(button('Complete', () => act('done', { followupId: f.id })));
     }
-    form('Add follow-up','followup',{text:'Who needs to do what?',dueAt:'Optional date and time'});
+    form('Add follow-up', 'followup', { text: 'Who needs to do what?', dueAt: 'Optional date and time' });
     if (v.resolution) detail('Resolution / ' + v.resolution.status, v.resolution, true);
     if (v.patches.length) out.append(button('Validate delivery', () => act('resolve')));
     else

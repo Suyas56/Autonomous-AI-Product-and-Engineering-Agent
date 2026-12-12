@@ -48,13 +48,15 @@ export function seedActors(db: DatabaseSync, tokens: Record<string, string> = {}
 }
 
 /** Resolves a bearer token to a seeded actor. Unknown or empty tokens resolve to null. */
-export function authenticate(db: DatabaseSync, token: string | null | undefined): Actor | null {
+export function authenticate(db: DatabaseSync, token: string | null | undefined, invitationOnly = false): Actor | null {
   if (!token) return null;
   const digest = hashToken(token);
   const row = db.prepare('SELECT id, display_name, role, token_sha256 FROM actors WHERE token_sha256 = ?').get(digest) as
     | { id: string; display_name: string; role: Role; token_sha256: string }
     | undefined;
   if (!row) return null;
+  const pending=row.id.startsWith('member_') && row.display_name==='Pending invitation';
+  if(pending!==invitationOnly)return null;
   // Constant-time confirmation on top of the indexed lookup.
   if (!timingSafeEqual(Buffer.from(row.token_sha256), Buffer.from(digest))) return null;
   return { id: row.id, displayName: row.display_name, role: row.role };

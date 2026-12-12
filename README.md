@@ -2,7 +2,17 @@
 
 An authenticated investigation console and CLI for an intentionally broken collections dashboard. Give the agent an incomplete report, inspect its evidence, and decide whether a tested change is safe to apply.
 
-[Watch the 49-second demo](demo/ResolveOS.mp4) | [Live results](evaluation/LIVE.md) | [Engine tests](evaluation/ENGINE.md) | [Interface](API_CONTRACT.md) | [Design](ARCHITECTURE.md) | [Limitations](HANDOFF.md)
+[Watch the workspace demo](demo/ResolveOS.mp4) | [Live results](evaluation/LIVE.md) | [Engine tests](evaluation/ENGINE.md) | [Interface](API_CONTRACT.md) | [Design](ARCHITECTURE.md) | [Limitations](HANDOFF.md)
+
+## Explore the workspace
+
+- **Collections** compares dashboard results with policy totals by region. Search the ledger, then choose **Investigate discrepancy** to prepare a case. Review the report before submitting it.
+- **Cases** collects conversations, evidence, test results and the Git diff. **Approvals** gathers pending reviews. The path owner decides whether to apply a tested change.
+- **Product** inside a case lets you revise a PRD. A different product manager or administrator must approve its current version before you can create tickets from it. A new draft requires another review and explicit alignment of existing tickets.
+- **Tickets** and **Follow-ups** show work across accessible cases. **Knowledge**, **Audit** and **Evaluations** expose the supporting records.
+- To add a requester, an administrator chooses **Invite requester** on Overview. Give the single-use code privately to the requester, who chooses **Register** within 24 hours. Passwords require at least 12 characters.
+
+The video shows a populated local installation. A fresh checkout starts without case history. Seeding creates the collections ledger.
 
 ## Start on Windows
 
@@ -34,7 +44,7 @@ For another chat-completions provider set its base URL, key and JSON-capable mod
 npm.cmd start
 ```
 
-Open [the console](http://127.0.0.1:4310). Copy the value of `requester` from the **local** `data/demo-tokens.json` into the sign-in field. Switch accounts by signing out. The server resolves identity on each request. Treat that file as an administrator credential and keep it off screen. The console stores the token in memory only. Never publish the runtime data folder.
+Open [the console](http://127.0.0.1:4310). Choose **Demo ? Open demo credentials**, select the local `data/demo-tokens.json` and choose a role. You can also paste one token. Start with `finance-ops` to see existing organization cases or `requester` to submit a report. Switch accounts by signing out. The server resolves identity on each request. Treat that file as an administrator credential and keep it off screen. The console stores the token in memory only. Never publish the runtime data folder.
 
 On macOS/Linux use `npm` and `cp -n .env.example .env`. Run the service from the repository root. For CLI access in PowerShell use the following in a second terminal.
 

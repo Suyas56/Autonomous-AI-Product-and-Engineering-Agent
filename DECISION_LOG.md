@@ -31,3 +31,7 @@ Each entry: decision, reason, consequence.
 24. Failed live runs exposed incomplete fixes and missed conflicts. Include failing fixture context and prior edits. Accept a structured pair of stakeholder positions with a clarification action. Preserve previous versions and reject stale approvals.
 25. Separate exact class matches from mechanical outcomes and human citation review. A live conflict can have the wrong label and still pause safely. Keep earlier experiments and HTTP 429 records.
 26. Preserve original evidence and human message sequence numbers. Weak PRD term overlap catches some irrelevant references, while human review remains necessary. Template-first discovery avoids committing to AI without demonstrated user value.
+
+## Combined workspace
+
+Keep a single local service for the case boards and collections dashboard. Using the existing sandbox runner lets the dashboard reflect approved source changes. Reusing actor authentication and audited product events preserves case history without a database reset. Invitation registration grants only requester access.

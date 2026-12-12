@@ -1,11 +1,12 @@
-import {reconcile} from './tools/collections.ts';
+import { reconcile } from './tools/collections.ts';
 import { createServer, type IncomingMessage } from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
 import { loadConfig, type AppConfig } from './config.ts';
 import { ensureActors } from './cli.ts';
-import { authenticate, AuthorizationError, getActor } from './security/actors.ts';
+import { accounts } from './security/accounts.ts';
+import { AuthorizationError, getActor } from './security/actors.ts';
 import { access, visible, lock, Busy } from './security/access.ts';
 import { openEngineDatabase } from './db/database.ts';
 import { createLLMProvider, type LLMProvider } from './llm/index.ts';
@@ -13,8 +14,8 @@ import { OrgMemory } from './memory/org-memory.ts';
 import { createToolRegistry, sha256 } from './tools/registry.ts';
 import { Orchestrator } from './agent/orchestrator.ts';
 import { ProductService } from './product/product.ts';
-import { generatePrd } from './prd/generate.ts';
-import { commands, intake, evaluation } from './contract.ts';
+import { generatePrd, writeDraft, structuredDraft } from './prd/generate.ts';
+import { commands, intake, evaluation, login, register } from './contract.ts';
 
 export function snapshot(agent: Orchestrator, p: ProductService, id: string) {
   const s = agent.store;
@@ -34,7 +35,8 @@ export function snapshot(agent: Orchestrator, p: ProductService, id: string) {
     conflicts: s.listConflicts(id),
     tickets: p.listTickets(id),
     followups: p.followups(id),
-    review:p.prdReview(id),
+    review: p.prdReview(id),
+    draft: p.prdVersions(id).length ? structuredDraft(p.prdVersions(id).at(-1)!) : null,
     resolution: p.latestResolution(id),
     audit: agent.audit.list(id),
     integrity: agent.audit.verify(),
@@ -76,6 +78,7 @@ export function server(config: AppConfig = loadConfig(), provider?: LLMProvider)
     provider ??
     ({ name: 'live', complete: (request) => createLLMProvider(config).complete(request) } satisfies LLMProvider);
   const a = new Orchestrator({ config, db, llm, tools: createToolRegistry(memory) });
+  const members = accounts(db, a.audit);
   const s = a.store,
     p = new ProductService(db, s, a.audit, config.sandboxRoot);
   const counts = new Map<string, number>();
@@ -115,7 +118,18 @@ export function server(config: AppConfig = loadConfig(), provider?: LLMProvider)
         return;
       }
       limit(req.socket.remoteAddress ?? '', 240);
-      const actor = authenticate(db, /^Bearer ([^\s]+)$/.exec(req.headers.authorization ?? '')?.[1]);
+      if (req.method === 'POST' && (route === '/api/login' || route === '/api/register')) {
+        limit('auth:' + req.socket.remoteAddress, 8);
+        const input = await body(req);
+        if (route === '/api/register') {
+          const x = register.parse(input);
+          return ok(await members.register(x.email, x.password, x.invitation));
+        }
+        const x = login.parse(input);
+        return ok(await members.login(x.email, x.password));
+      }
+      const bearer = /^Bearer ([^\s]+)$/.exec(req.headers.authorization ?? '')?.[1];
+      const actor = members.resolve(bearer);
       if (!actor) throw new AuthorizationError('unauthenticated', 'Valid bearer token required');
       const match = /^\/api\/cases\/(wf_[a-f0-9]{8})(?:\/([a-z]+))?$/.exec(route);
       const id = match?.[1],
@@ -125,28 +139,71 @@ export function server(config: AppConfig = loadConfig(), provider?: LLMProvider)
         access(s.getWorkflow(id), actor, op ?? 'read');
       }
       if (req.method === 'GET') {
-        if(route==='/api/collections'){
-          limit('collections',12);
-          const release=lock(config.workspaceDir,'sandbox');
-          try{return ok(await reconcile(config.sandboxRoot));}
-          catch{throw new HttpError(503,'Unable to measure dashboard. Check seed data and runner.');}
-          finally{release();}
+        if (route === '/api/collections') {
+          limit('collections', 12);
+          const release = lock(config.workspaceDir, 'sandbox');
+          try {
+            return ok(await reconcile(config.sandboxRoot));
+          } catch {
+            throw new HttpError(503, 'Unable to measure dashboard. Check seed data and runner.');
+          } finally {
+            release();
+          }
         }
-        if(route==='/api/workspace'){
-          const cases=s.listWorkflows().filter(w=>visible(w,actor)).reverse().map(w=>{
-            const review=p.prdReview(w.id);
-            return { ...w,review,approval:s.pendingApproval(w.id),questions:s.listQuestions(w.id).filter(q=>q.status==='open'),
-              tickets:p.listTickets(w.id),followups:p.pendingFollowups(w.id),conflicts:s.listConflicts(w.id,true),
-              requirements:p.requirements(w.id).filter(r=>r.status==='draft'),resolution:p.latestResolution(w.id)?.status,
-              events:a.audit.list(w.id).filter(e=>['workflow.created','workflow.completed','approval.requested','workflow.escalated','patch.validated','ticket.created','question.asked','prd.versioned','prd.approved','resolution.confirmed','conflict.opened','resolution.reopened'].includes(e.type)).slice(-5).map(({seq,type,createdAt})=>({seq,type,createdAt}))};
+        if (route === '/api/workspace') {
+          const cases = s
+            .listWorkflows()
+            .filter((w) => visible(w, actor))
+            .reverse()
+            .map((w) => {
+              const review = p.prdReview(w.id);
+              return {
+                ...w,
+                review,
+                approval: s.pendingApproval(w.id),
+                questions: s.listQuestions(w.id).filter((q) => q.status === 'open'),
+                tickets: p.listTickets(w.id),
+                followups: p.pendingFollowups(w.id),
+                conflicts: s.listConflicts(w.id, true),
+                requirements: p
+                  .requirements(w.id)
+                  .filter(
+                    (r, idx, all) => r.status === 'draft' && all.findLastIndex((other) => other.key === r.key) === idx,
+                  ),
+                resolution: p.latestResolution(w.id)?.status,
+                events: a.audit
+                  .list(w.id)
+                  .filter((e) =>
+                    [
+                      'workflow.created',
+                      'workflow.completed',
+                      'approval.requested',
+                      'workflow.escalated',
+                      'patch.validated',
+                      'ticket.created',
+                      'question.asked',
+                      'prd.versioned',
+                      'prd.approved',
+                      'resolution.confirmed',
+                      'conflict.opened',
+                      'resolution.reopened',
+                    ].includes(e.type),
+                  )
+                  .slice(-5)
+                  .map(({ seq, type, createdAt }) => ({ seq, type, createdAt })),
+              };
+            });
+          return ok({
+            cases,
+            policies: db.prepare('SELECT id,title,body FROM org_memory ORDER BY title').all(),
+            integrity: a.audit.verify(),
           });
-          return ok({cases,policies:db.prepare('SELECT id,title,body FROM org_memory ORDER BY title').all(),integrity:a.audit.verify()});
         }
         if (route === '/api/me') return ok(actor);
         if (route === '/api/contract')
           return ok(
             Object.fromEntries(
-              Object.entries({ intake, evaluation, ...commands }).map(([k, v]) => [
+              Object.entries({ intake, evaluation, login, register, ...commands }).map(([k, v]) => [
                 k,
                 z.toJSONSchema(v, { io: 'input' }),
               ]),
@@ -173,6 +230,15 @@ export function server(config: AppConfig = loadConfig(), provider?: LLMProvider)
       if (req.method !== 'POST') throw new HttpError(404, 'Unknown route');
       limit(actor.id, 24);
       const input = await body(req);
+      if (route === '/api/invite') {
+        z.strictObject({}).parse(input);
+        return ok(members.invite(actor));
+      }
+      if (route === '/api/logout') {
+        z.strictObject({}).parse(input);
+        members.logout(bearer!);
+        return ok({ signedOut: true });
+      }
       if (route === '/api/evaluations') {
         if (actor.role !== 'administrator')
           throw new AuthorizationError('forbidden', 'Only administrators can run live evaluations');
@@ -235,16 +301,44 @@ export function server(config: AppConfig = loadConfig(), provider?: LLMProvider)
             parse(c.prd);
             const r = await generatePrd(id, { llm, config, store: s });
             if (!r.ok) throw new HttpError(422, r.errors.join(', '));
-            p.recordPrdVersion(id, {
-              jsonPath: r.jsonPath,
-              markdownPath: r.markdownPath,
-              sha256: sha256(readFileSync(r.markdownPath, 'utf8')),
-            },actor);
+            p.recordPrdVersion(
+              id,
+              {
+                jsonPath: r.jsonPath,
+                markdownPath: r.markdownPath,
+                sha256: sha256(readFileSync(r.markdownPath, 'utf8')),
+              },
+              actor,
+            );
             break;
           }
-          case 'reviewprd':{
-            const x=parse(c.reviewprd);
-            p.reviewDocument(id,x.version,x.sha256,actor,x.ticketId);
+          case 'reviseprd': {
+            const x = parse(c.reviseprd);
+            const current = p.prdReview(id);
+            if (
+              actor.id !== s.getWorkflow(id).requestedBy &&
+              !['administrator', 'product_manager'].includes(actor.role)
+            )
+              throw new AuthorizationError('forbidden', 'Product owner or requester required');
+            if (!current?.intact || current.changed || current.version !== x.version || current.sha256 !== x.sha256)
+              throw new AuthorizationError('stale', 'Refresh or regenerate the current draft');
+            const draft = structuredDraft(p.prdVersions(id).at(-1)!);
+            if (!draft) throw new HttpError(409, 'No matching structured draft');
+            p.recordPrdVersion(
+              id,
+              writeDraft(config, id, {
+                ...draft,
+                problem: x.problem,
+                metrics: x.metrics,
+                acceptanceCriteria: x.acceptance,
+              }),
+              actor,
+            );
+            break;
+          }
+          case 'reviewprd': {
+            const x = parse(c.reviewprd);
+            p.reviewDocument(id, x.version, x.sha256, actor, x.ticketId);
             break;
           }
           case 'requirement':

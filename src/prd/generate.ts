@@ -1,5 +1,6 @@
-import {tokenize} from '../memory/org-memory.ts';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { tokenize } from '../memory/org-memory.ts';
+import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { AppConfig } from '../config.ts';
 import type { LLMProvider } from '../llm/types.ts';
@@ -38,9 +39,18 @@ export function prdContext(workflowId: string, store: WorkflowStore): string {
   const patches = store.listPatches(workflowId);
   const classification = store.listClassifications(workflowId).at(-1);
   return [
-    'Requirement history: '+JSON.stringify(store.db.prepare('SELECT * FROM requirements WHERE workflow_id=? ORDER BY rowid DESC LIMIT 24').all(workflowId)),
-    'Human messages as evidence: '+JSON.stringify(store.listMessages(workflowId,100).filter(m=>m.role==='user').map(m=>['U'+m.seq,m.content])).slice(-10000),
-    'Conversation: '+ JSON.stringify(store.listMessages(workflowId,20)).slice(-12000),
+    'Requirement history: ' +
+      JSON.stringify(
+        store.db.prepare('SELECT * FROM requirements WHERE workflow_id=? ORDER BY rowid DESC LIMIT 24').all(workflowId),
+      ),
+    'Human messages as evidence: ' +
+      JSON.stringify(
+        store
+          .listMessages(workflowId, 100)
+          .filter((m) => m.role === 'user')
+          .map((m) => ['U' + m.seq, m.content]),
+      ).slice(-10000),
+    'Conversation: ' + JSON.stringify(store.listMessages(workflowId, 20)).slice(-12000),
     `# Problem\n${wf.problem}`,
     `# Classification\n${classification ? `${classification.label}: ${classification.rationale}` : 'none'}`,
     `# Facts\n${facts.map((f) => `${f.key} = ${f.value} [${f.source}${f.stakeholder ? `, ${f.stakeholder}` : ''}]`).join('\n') || 'none'}`,
@@ -62,13 +72,16 @@ export function renderPrdMarkdown(prd: Prd): string {
     `## Goals\n${list(prd.goals)}`,
     `## Non-goals\n${list(prd.nonGoals)}`,
     `## Requirements\n${prd.requirements
-      .map((r) => `- **${r.id}** (${r.priority}) ${r.statement}${r.evidenceIds.length ? ` _[evidence: ${r.evidenceIds.join(', ')}]_` : ''}`)
+      .map(
+        (r) =>
+          `- **${r.id}** (${r.priority}) ${r.statement}${r.evidenceIds.length ? ` _[evidence: ${r.evidenceIds.join(', ')}]_` : ''}`,
+      )
       .join('\n')}`,
     `## Acceptance criteria\n${list(prd.acceptanceCriteria)}`,
     `## Open questions\n${list(prd.openQuestions)}`,
-    '## Success metrics\n'+list(prd.metrics),
-    '## Alternatives\n'+list(prd.alternatives),
-    '## Dependencies\n'+list(prd.dependencies),
+    '## Success metrics\n' + list(prd.metrics),
+    '## Alternatives\n' + list(prd.alternatives),
+    '## Dependencies\n' + list(prd.dependencies),
     `## Risks\n${list(prd.risks)}`,
     '',
   ].join('\n\n');
@@ -83,8 +96,8 @@ export async function generatePrd(
   deps: { llm: LLMProvider; store: WorkflowStore; config: AppConfig; maxAttempts?: number },
 ): Promise<PrdResult> {
   const { llm, store, config } = deps;
-  const sources=new Map(store.listEvidence(workflowId).map(e=>[e.id,e.content]));
-  for(const m of store.listMessages(workflowId,100))if(m.role==='user')sources.set('U'+m.seq,m.content);
+  const sources = new Map(store.listEvidence(workflowId).map((e) => [e.id, e.content]));
+  for (const m of store.listMessages(workflowId, 100)) if (m.role === 'user') sources.set('U' + m.seq, m.content);
   const knownEvidence = new Set(sources.keys());
   const messages: { role: 'system' | 'user' | 'assistant'; content: string }[] = [
     { role: 'system', content: PRD_INSTRUCTIONS },
@@ -106,22 +119,28 @@ export async function generatePrd(
       if (!checked.success) {
         errors = checked.error.issues.map((i) => `${i.path.join('.') || 'root'}: ${i.message}`);
       } else {
-        const bad = checked.data.requirements.flatMap((r) => r.evidenceIds.filter((id) => !knownEvidence.has(id)).map((id) => `${r.id} cites unknown evidence ${id}`));
-        const kind=store.listClassifications(workflowId).at(-1)?.kind;
-        if((kind==='feature'||kind==='enhancement') && (!checked.data.metrics.length || !checked.data.alternatives.length))
+        const bad = checked.data.requirements.flatMap((r) =>
+          r.evidenceIds.filter((id) => !knownEvidence.has(id)).map((id) => `${r.id} cites unknown evidence ${id}`),
+        );
+        const kind = store.listClassifications(workflowId).at(-1)?.kind;
+        if (
+          (kind === 'feature' || kind === 'enhancement') &&
+          (!checked.data.metrics.length || !checked.data.alternatives.length)
+        )
           bad.push('Product requirements need measurable success metrics and alternatives');
-        for(const r of checked.data.requirements)for(const id of r.evidenceIds){
-          const source=sources.get(id);
-          if(source && !tokenize(r.statement).some(t=>t.length>=4 && tokenize(source).includes(t)))
-            bad.push(r.id+' has no specific term in common with '+id+'. Cite the relevant human statement or omit this citation.');
-        }
+        for (const r of checked.data.requirements)
+          for (const id of r.evidenceIds) {
+            const source = sources.get(id);
+            if (source && !tokenize(r.statement).some((t) => t.length >= 4 && tokenize(source).includes(t)))
+              bad.push(
+                r.id +
+                  ' has no specific term in common with ' +
+                  id +
+                  '. Cite the relevant human statement or omit this citation.',
+              );
+          }
         if (bad.length === 0) {
-          const dir = path.join(config.outputDir, workflowId, crypto.randomUUID());
-          mkdirSync(dir, { recursive: true });
-          const jsonPath = path.join(dir, `${workflowId}.prd.json`);
-          const markdownPath = path.join(dir, `${workflowId}.prd.md`);
-          writeFileSync(jsonPath, JSON.stringify(checked.data, null, 2), 'utf8');
-          writeFileSync(markdownPath, renderPrdMarkdown(checked.data), 'utf8');
+          const { jsonPath, markdownPath } = writeDraft(config, workflowId, checked.data);
           store.addMessage(workflowId, 'system', 'PRD draft generated');
           return { ok: true, prd: checked.data, jsonPath, markdownPath, attempts: attempt };
         }
@@ -129,7 +148,33 @@ export async function generatePrd(
       }
     }
     messages.push({ role: 'assistant', content: raw });
-    messages.push({ role: 'user', content: `Your output was rejected: ${errors.join('; ')}. Return the corrected JSON object only.` });
+    messages.push({
+      role: 'user',
+      content: `Your output was rejected: ${errors.join('; ')}. Return the corrected JSON object only.`,
+    });
   }
   return { ok: false, errors, attempts: maxAttempts };
+}
+
+export function writeDraft(config: AppConfig, workflowId: string, input: Prd) {
+  const prd = PrdSchema.parse(input);
+  const dir = path.join(config.outputDir, workflowId, crypto.randomUUID());
+  mkdirSync(dir, { recursive: true });
+  const jsonPath = path.join(dir, `${workflowId}.prd.json`);
+  const markdownPath = path.join(dir, `${workflowId}.prd.md`);
+  writeFileSync(jsonPath, JSON.stringify(prd, null, 2), 'utf8');
+  writeFileSync(markdownPath, renderPrdMarkdown(prd), 'utf8');
+
+  return { jsonPath, markdownPath, sha256: createHash('sha256').update(readFileSync(markdownPath)).digest('hex') };
+}
+
+// Only let structured edits and ticket suggestions refer to data covered by the reviewed Markdown.
+export function structuredDraft(doc: { jsonPath: string; sha256: string }) {
+  try {
+    const prd = PrdSchema.parse(JSON.parse(readFileSync(doc.jsonPath, 'utf8')));
+    if (createHash('sha256').update(renderPrdMarkdown(prd)).digest('hex') === doc.sha256) return prd;
+  } catch {
+    /* Older drafts may lack a matching structured document. */
+  }
+  return null;
 }

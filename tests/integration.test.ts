@@ -58,8 +58,8 @@ test('HTTP intake, ownership, concurrent run rejection, JSON contract, answer an
   const route = 'cases/' + created.data.workflow.id;
   assert.equal((await call(route)).status, 403);
   assert.equal((await call('cases')).data.length, 0);
-  assert.equal((await call('workspace')).data.cases.length,0);
-  assert.equal((await call('workspace',undefined,'engineer')).data.cases.length,1);
+  assert.equal((await call('workspace')).data.cases.length, 0);
+  assert.equal((await call('workspace', undefined, 'engineer')).data.cases.length, 1);
   assert.equal((await call(route + '/run', {}, 'engineer')).error.code, 'busy');
   release(
     decision({
@@ -384,49 +384,141 @@ test('classification revision must cite known evidence', async () => {
   assert.match(a.store.listDecisions(w.id)[1]!.rejectionReason!, /E77/);
 });
 
-test('PRD approval binds actor, version, document bytes and downstream tickets',()=>{
- const e=makeEngine([]),a=e.orchestrator;
- const requester=actor(e.db,'requester'),pm=actor(e.db,'product-manager'),admin=actor(e.db,'administrator');
- const {id}=a.start('Templates for CRM notes',requester);
- const p=new ProductService(e.db,a.store,a.audit,e.sandboxRoot);
- const file=path.join(e.sandboxRoot,'draft.md');
- const draft=(text:string)=>{
-   writeFileSync(file,text);
-   return p.recordPrdVersion(id,{markdownPath:file,jsonPath:'draft.json',sha256:sha256(text)},pm)
- };
- const r=draft('Template');
- const create=()=>p.createTicket(id,{title:'Add CRM template',owner:'engineer'},pm);
- assert.throws(create,/Approve/);
- assert.throws(()=>p.reviewDocument(id,1,r.sha256,pm),/different stakeholder/);
- assert.throws(()=>p.reviewDocument(id,1,'bad',admin),/latest/);
- p.reviewDocument(id,1,r.sha256,admin);
- assert.throws(()=>p.reviewDocument(id,1,r.sha256,admin),/already/);
- const ticket=create();
- const next=draft('New scope');
- assert.throws(()=>p.setTicketStatus(id,ticket.id,'done',pm),/Review/);
- p.reviewDocument(id,2,next.sha256,admin);
- assert.deepEqual(p.prdReview(id)?.staleTickets,[ticket.id]);
- p.reviewDocument(id,2,next.sha256,admin,ticket.id);
- assert.equal(p.setTicketStatus(id,ticket.id,'done',pm).status,'done');
- writeFileSync(file,'unapproved edits');
- assert.equal(p.prdReview(id)?.approvedBy,null);
- assert.throws(create,/Approve/);
+test('PRD approval binds actor, version, document bytes and downstream tickets', () => {
+  const e = makeEngine([]),
+    a = e.orchestrator;
+  const requester = actor(e.db, 'requester'),
+    pm = actor(e.db, 'product-manager'),
+    admin = actor(e.db, 'administrator');
+  const { id } = a.start('Templates for CRM notes', requester);
+  const p = new ProductService(e.db, a.store, a.audit, e.sandboxRoot);
+  const file = path.join(e.sandboxRoot, 'draft.md');
+  const draft = (text: string) => {
+    writeFileSync(file, text);
+    return p.recordPrdVersion(id, { markdownPath: file, jsonPath: 'draft.json', sha256: sha256(text) }, pm);
+  };
+  const r = draft('Template');
+  const create = () => p.createTicket(id, { title: 'Add CRM template', owner: 'engineer' }, pm);
+  assert.throws(create, /Approve/);
+  assert.throws(() => p.reviewDocument(id, 1, r.sha256, pm), /different stakeholder/);
+  assert.throws(() => p.reviewDocument(id, 1, 'bad', admin), /latest/);
+  p.reviewDocument(id, 1, r.sha256, admin);
+  assert.throws(() => p.reviewDocument(id, 1, r.sha256, admin), /already/);
+  const ticket = create();
+  const next = draft('New scope');
+  assert.throws(() => p.setTicketStatus(id, ticket.id, 'done', pm), /Review/);
+  p.reviewDocument(id, 2, next.sha256, admin);
+  assert.deepEqual(p.prdReview(id)?.staleTickets, [ticket.id]);
+  p.reviewDocument(id, 2, next.sha256, admin, ticket.id);
+  assert.equal(p.setTicketStatus(id, ticket.id, 'done', pm).status, 'done');
+  writeFileSync(file, 'unapproved edits');
+  assert.equal(p.prdReview(id)?.approvedBy, null);
+  assert.throws(create, /Approve/);
 });
 
-test('collections reconciles the isolated dashboard and synthetic data by region',async()=>{
- const e=makeEngine([]);
- const {trusted}=await import('../src/tools/trusted.ts');
- for(const file of ['src/db.ts','scripts/seed.ts'] as const)
-   assert.equal(sha256(readFileSync(path.join(e.sandboxRoot,file),'utf8')),trusted[file]);
- const {seedDatabase}=await import('../sandbox/collection-dashboard/scripts/seed.ts');
- seedDatabase(path.join(e.sandboxRoot,'data/collections.db'));
- const {reconcile}=await import('../src/tools/collections.ts');
- const data=await reconcile(e.sandboxRoot);
- assert.equal(data.rows.length,400);
- assert.equal(data.reported,12279724);
- assert.equal(data.ledger,13985321);
- assert.equal(data.regions.reduce((n,r)=>n+r.reported,0),data.reported);
- const file=path.join(e.sandboxRoot,'src/aggregate.ts');
- writeFileSync(file,readFileSync(file,'utf8').replace(FIX_EDITS[0]!.search,FIX_EDITS[0]!.replace));
- assert.equal((await reconcile(e.sandboxRoot)).reported,data.ledger);
+test('collections reconciles the isolated dashboard and synthetic data by region', async () => {
+  const e = makeEngine([]);
+  const { trusted } = await import('../src/tools/trusted.ts');
+  for (const file of ['src/db.ts', 'scripts/seed.ts'] as const)
+    assert.equal(sha256(readFileSync(path.join(e.sandboxRoot, file), 'utf8')), trusted[file]);
+  const { seedDatabase } = await import('../sandbox/collection-dashboard/scripts/seed.ts');
+  seedDatabase(path.join(e.sandboxRoot, 'data/collections.db'));
+  const { reconcile } = await import('../src/tools/collections.ts');
+  const data = await reconcile(e.sandboxRoot);
+  assert.equal(data.rows.length, 400);
+  assert.equal(data.reported, 12279724);
+  assert.equal(data.ledger, 13985321);
+  assert.equal(
+    data.regions.reduce((n, r) => n + r.reported, 0),
+    data.reported,
+  );
+  const file = path.join(e.sandboxRoot, 'src/aggregate.ts');
+  writeFileSync(file, readFileSync(file, 'utf8').replace(FIX_EDITS[0]!.search, FIX_EDITS[0]!.replace));
+  assert.equal((await reconcile(e.sandboxRoot)).reported, data.ledger);
+});
+
+test('one-use enrollment, password verification, session expiry on sign-out and requester-only role', async () => {
+  const { accounts } = await import('../src/security/accounts.ts');
+  const { authenticate } = await import('../src/security/actors.ts');
+  const e = makeEngine([]),
+    members = accounts(e.db, e.orchestrator.audit);
+  assert.throws(() => members.invite(actor(e.db, 'requester')), /Administrator/);
+  const { invitation } = members.invite(actor(e.db, 'administrator'));
+  assert.equal(members.resolve(invitation), null);
+  assert.equal(authenticate(e.db, invitation), null);
+  const email = 'agent@example.test',
+    pass = 'synthetic-only-passphrase';
+  const { token } = await members.register(email, pass, invitation);
+  assert.equal(members.resolve(token)?.role, 'requester');
+  await assert.rejects(members.register('other@example.test', pass, invitation));
+  await assert.rejects(members.login(email, 'incorrect-password'));
+  const session = await members.login(email, pass);
+  assert.equal(members.resolve(session.token)?.id, members.resolve(token)?.id);
+  members.logout(session.token);
+  assert.equal(members.resolve(session.token), null);
+  assert.equal(e.orchestrator.audit.verify().ok, true);
+});
+
+test('HTTP handoff from invited requester to signed PRD, linked ticket and revision', async (t) => {
+  const rootDir = mkdtempSync(path.join(tmpdir(), 'handoff-'));
+  const e = makeEngine([
+    decision({ type: 'finish', summary: 'Prepared a measurable productivity pilot.' }),
+    JSON.stringify({
+      title: 'Pilot for call notes',
+      problem: 'Collectors need less manual work after calls.',
+      goals: ['Reduce time'],
+      nonGoals: [],
+      users: ['Collectors'],
+      requirements: [{ id: 'R1', statement: 'Allow editing a template', priority: 'must' }],
+      metrics: ['5 minutes'],
+      alternatives: ['Manual notes'],
+      acceptanceCriteria: ['Agent edits the draft before saving'],
+      openQuestions: [],
+      risks: [],
+    }),
+  ]);
+  const api = server({ ...e.config, rootDir, dbPath: ':memory:' }, e.llm).listen(0, '127.0.0.1');
+  t.after(() => {
+    api.close();
+    e.db.close();
+  });
+  await once(api, 'listening');
+  const addr = api.address();
+  assert.ok(addr && typeof addr !== 'string');
+  const tokens = JSON.parse(readFileSync(path.join(rootDir, 'data/demo-tokens.json'), 'utf8'));
+  const call = async (route: string, token: string, body?: unknown) => {
+    const res = await fetch('http://127.0.0.1:' + (addr as { port: number }).port + '/api/' + route, {
+      method: body ? 'POST' : 'GET',
+      headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    return { status: res.status, ...(await res.json()) };
+  };
+  const { invitation } = (await call('invite', tokens.administrator, {})).data;
+  const { token } = (
+    await call('register', '', { email: 'member@example.test', password: 'test-only-local-account', invitation })
+  ).data;
+  const created = await call('cases', token, { problem: 'Improve note entry for the call center' });
+  const route = 'cases/' + created.data.workflow.id;
+  assert.equal((await call(route, tokens.requester)).status, 403);
+  const draft = (await call(route + '/prd', token, {})).data;
+  const { version, sha256 } = draft.review;
+  const pm = tokens['product-manager'];
+  const ticket = { title: 'Draft a note', owner: 'engineer' };
+  assert.equal((await call(route + '/ticket', pm, ticket)).status, 409);
+  assert.equal((await call(route + '/reviewprd', pm, { version, sha256 })).data.review.approvedBy, 'product-manager');
+  assert.equal((await call(route + '/ticket', pm, ticket)).data.tickets.length, 1);
+  const revision = await call(route + '/reviseprd', token, {
+    version,
+    sha256,
+    problem: 'Collectors require fast notes for every call',
+    metrics: ['4 minutes'],
+    acceptance: ['Agents can edit the template'],
+  });
+  assert.equal(revision.data.prds.length, 2);
+  assert.equal(revision.data.review.approvedBy, null);
+  assert.deepEqual(revision.data.review.staleTickets, ['T1']);
+  assert.equal((await call(route + '/status', tokens.engineer, { ticketId: 'T1', status: 'done' })).status, 409);
+  await call('logout', token, {});
+  assert.equal((await call('cases', token)).status, 401);
 });
