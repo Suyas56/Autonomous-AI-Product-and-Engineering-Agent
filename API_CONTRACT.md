@@ -2,6 +2,55 @@
 
 Run `npm start`. The same-origin console uses `/api` and `Authorization: Bearer <token>`. JSON success wraps `data`, failures wrap `error` with `code` and `message`. Use `src/contract.ts` for typed request bodies, `CaseView` and response envelopes. `GET /api/contract` provides JSON Schemas. Read `GET /api/me`, `/api/cases`, `/api/cases/{id}`, `/api/knowledge?q=...`, `/api/evaluations` and `/api/audit`. Create via `POST /api/cases` with `{"problem":"..."}`. Send JSON to `POST /api/cases/{id}/{action}`. Poll detail every 2 seconds during a run. Start, answer, approve, reject and run continue until a pause. No token in URLs.
 
+## HTTP endpoints
+
+Routes below are relative to `/api`. POST requires `Content-Type: application/json` with at most 32 KiB. 240 API requests per IP/minute and 24 writes per actor/minute. Error codes include 400 invalid fields, 401 missing token, 403 role denial, 404 unknown route or case, 409 conflict or busy, 413/415 size/media, 422 rejected draft, 429 limit and 503 provider unavailable. Planning failures can instead surface as case escalation.
+
+| Method and path | Request | `data` |
+|---|---|---|
+| GET /me | ? | `{id,role,displayName}` |
+| GET /contract | ? | operation to JSON Schema map |
+| GET /cases | ? | visible Workflow[] |
+| POST /cases | `{"problem":"..."}` | 202 `{workflow,duplicate}`. Only fresh submissions start a background run. |
+| GET /cases/{id} | ? | CaseView |
+| POST /cases/{id}/{action} | table below | 200 CaseView after action |
+| GET /knowledge?q=... | 2?300 characters | ranked `{id,title,excerpt,score}[]` |
+| GET /audit | ? | `{integrity:{ok,brokenAtSeq?},events?}`. Only administrators get global events. |
+| GET /evaluations | ? | `{suite,results}[]` from engine.json and live.json, null if absent |
+| GET /evaluations/status | ? | `{running:string|null}` on this server |
+| POST /evaluations | `{"name":"policy"}` from cases.ts | 202 `{name}`, administrator only, two per minute. Uses live quota. |
+
+CaseView contains workflow, messages, questions, facts, missing, hypotheses, classifications, evidence, decisions, patches, approvals, requirements, conflicts, tickets, followups, resolution, audit, integrity and prds. See src/contract.ts. Tool evidence includes input, summary, content and SHA-256. The case audit includes accepted rationale and tool execution events. Patches include edits and validation results with review commit and diff when available. PRD versions return Markdown, version and hash status.
+
+| Action | JSON fields, ? marks optional |
+|---|---|
+| run, prd, confirm | `{}` |
+| answer, update | `text` |
+| approve, reject | `approvalId, note?` |
+| requirement | `key, statement, acceptance[], metrics[], alternatives[]?` |
+| sign | `key, version` (positive integer) |
+| conflict | `keyA, keyB, description` |
+| settle | `conflictId, text` |
+| ticket | `title, owner, blockedBy[]?` (actor id and ticket ids) |
+| status | `ticketId, status` |
+| followup | `text, dueAt?` (ISO UTC datetime) |
+| done | `followupId` |
+| resolve | `observation?` for a measured non-code outcome |
+| reopen | `reason` |
+
+An owner, product manager or administrator can answer, continue and settle conflicts. Staff have shared read access. The requester role is scoped to owned cases. Other actions enforce applicable product or review rules. A changed statement by another author on the same key opens a conflict. Resolve it explicitly before approving the latest draft.
+
+```powershell
+$base = 'http://127.0.0.1:4310/api'
+$tokens = Get-Content -Raw data/demo-tokens.json | ConvertFrom-Json
+$headers = @{Authorization = "Bearer $($tokens.requester)"}
+$r = Invoke-RestMethod "$base/cases" -Headers $headers -Method Post -ContentType application/json -Body '{"problem":"The weekly summary looks wrong"}'
+$id = $r.data.workflow.id
+(Invoke-RestMethod "$base/cases/$id" -Headers $headers).data.workflow
+# When awaiting_user
+Invoke-RestMethod "$base/cases/$id/answer" -Headers $headers -Method Post -ContentType application/json -Body '{"text":"November receipts for all regions"}'
+```
+
 ## Identity and roles
 
 | Actor id (seeded) | Role | Can approve |
@@ -54,15 +103,15 @@ Audited denials: `approval.denied`, `product.denied`.
 | `completed` | Agent finished | `prd`, `resolve`, `confirm`, or `reopen` |
 | `escalated` | Limits hit or unrecoverable failure | human handoff |
 
-Patch status (`patch.status`): `proposed` â†’ `validated` â†’ `applied`, or `failed_validation`, `rejected`, `stale`.
+Patch status (`patch.status`): `proposed` Ã¢â€ â€™ `validated` Ã¢â€ â€™ `applied`, or `failed_validation`, `rejected`, `stale`.
 
-Approval status: `pending` â†’ `approved` | `rejected` | `expired`.
+Approval status: `pending` Ã¢â€ â€™ `approved` | `rejected` | `expired`.
 
 Resolution status (`resolutions.status`): `validated` | `failed` | `confirmed` | `reopened`.
 
 Ticket status: `open` | `in_progress` | `blocked` | `done` | `reopened`.
 
-Requirement status: `draft` â†’ `approved` â†’ `superseded`.
+Requirement status: `draft` Ã¢â€ â€™ `approved` Ã¢â€ â€™ `superseded`.
 
 ## Operations
 
@@ -72,9 +121,9 @@ Each row is a CLI command and the matching module call. `actor` is always the au
 
 | CLI | Module call | Input | Output |
 |---|---|---|---|
-| `start <problemâ€¦>` | `orchestrator.start(problem, actor)` then `orchestrator.run(id)` | free-text problem | workflow summary |
+| `start <problemÃ¢â‚¬Â¦>` | `orchestrator.start(problem, actor)` then `orchestrator.run(id)` | free-text problem | workflow summary |
 | `status <id>` | `summarize()` in `src/cli.ts` (reads `store.getWorkflow`, `store.pendingApproval`, etc.) | workflow id | status, facts, hypotheses, questions, patches, approvals |
-| `answer <id> <textâ€¦>` | `orchestrator.answer(id, text, actor)` then `run` | human reply | workflow summary |
+| `answer <id> <textÃ¢â‚¬Â¦>` | `orchestrator.answer(id, text, actor)` then `run` | human reply | workflow summary |
 | `run <id>` | `orchestrator.run(id)` | workflow id | summary after the loop stops |
 | `audit [id]` | `AuditLog.list(id)` + `AuditLog.verify()` | optional id | event lines, `audit chain: intact` or `BROKEN at seq N` |
 
@@ -85,22 +134,22 @@ workflow and audits `workflow.duplicate_submitted`.
 
 | CLI | Module call | Input | Output |
 |---|---|---|---|
-| `approve <id> <approvalId> [noteâ€¦]` | `orchestrator.approve(id, approvalId, actor, note)` | approval id | patch applied, suite re-run, status |
-| `reject <id> <approvalId> [noteâ€¦]` | `orchestrator.reject(...)` | approval id | workflow back to `running` |
+| `approve <id> <approvalId> [noteÃ¢â‚¬Â¦]` | `orchestrator.approve(id, approvalId, actor, note)` | approval id | patch applied, suite re-run, status |
+| `reject <id> <approvalId> [noteÃ¢â‚¬Â¦]` | `orchestrator.reject(...)` | approval id | workflow back to `running` |
 
-Approval checks, in order: authenticated â†’ approval pending â†’ not stale â†’ actor is not the requester â†’
-actor role matches the file's required approver â†’ patch hash equals the validated hash. On apply, the
+Approval checks, in order: authenticated Ã¢â€ â€™ approval pending Ã¢â€ â€™ not stale Ã¢â€ â€™ actor is not the requester Ã¢â€ â€™
+actor role matches the file's required approver Ã¢â€ â€™ patch hash equals the validated hash. On apply, the
 suite re-runs and the file is restored if it fails.
 
 ### Requirements, tickets, follow-ups (product)
 
 | CLI | Module call | Input | Rules |
 |---|---|---|---|
-| `req-add <id> <key> <statement> <acc,â€¦> <metrics,â€¦> [alts,â€¦]` | `product.addRequirement` | comma lists | acceptance and metrics required; creates a new version as `draft` |
+| `req-add <id> <key> <statement> <acc,Ã¢â‚¬Â¦> <metrics,Ã¢â‚¬Â¦> [alts,Ã¢â‚¬Â¦]` | `product.addRequirement` | semicolon lists | acceptance and metrics required; creates a new version as `draft` |
 | `req-approve <id> <key> <version>` | `product.approveRequirement` | version number | `product_manager`, `finance_ops`, `compliance`, or `administrator`; requester cannot; engineer cannot |
-| `ticket-add <id> <title> [owner] [blockers,â€¦]` | `product.createTicket` | | status `open`; cannot start while a blocker is open |
+| `ticket-add <id> <title> [owner] [blockers,Ã¢â‚¬Â¦]` | `product.createTicket` | | status `open`; cannot start while a blocker is open |
 | `ticket-status <id> <ticketId> <status>` | `product.setTicketStatus` | ticket status | |
-| `followup-add <id> <textâ€¦>` | `product.addFollowup` | | status pending |
+| `followup-add <id> <textÃ¢â‚¬Â¦>` | `product.addFollowup` | | status pending |
 | `followup-done <id> <followupId>` | `product.completeFollowup` | | |
 | `product <id>` | `productSummary(id)` | | JSON: workflow, requirements, tickets, followups, latestResolution, prdVersions |
 
@@ -113,15 +162,15 @@ Requester updates: `product.requesterUpdate(id, text, actor)` (audit `requester.
 
 | CLI | Module call | Rules |
 |---|---|---|
-| `resolve <id>` | `product.validateResolution(id, actor)` | Runs the real regression suite. Passes only if: patch applied, no open conflicts, requirements approved, all tickets done. Writes a `resolutions` row. |
+| `resolve <id>` | `product.validateResolution(id, actor)` | Runs the real regression suite. Repairs need an applied patch and passing tests. Product delivery requires a stakeholder observation, approved requirements and completed tickets. All paths require completed investigation, resolved conflicts and no pending follow-ups. Writes a `resolutions` row. |
 | `confirm <id>` | `product.confirmResolution(id, actor)` | Requester only. Needs a validated resolution. |
-| `reopen <id> <reasonâ€¦>` | `product.reopen(id, reason, actor)` | Only when the case is `completed` or `escalated`. Sets tickets to `reopened`, adds a follow-up. |
+| `reopen <id> <reasonÃ¢â‚¬Â¦>` | `product.reopen(id, reason, actor)` | Only when the case is `completed` or `escalated`. Sets tickets to `reopened`, adds a follow-up. |
 
 `resolve` output (JSON):
 
 ```json
 {
-  "ok": true,
+  "status": "validated",
   "checks": [
     { "name": "patch_applied", "ok": true, "detail": "..." },
     { "name": "no_open_conflicts", "ok": true, "detail": "..." },
@@ -138,7 +187,7 @@ Check names are taken from `src/product/product.ts`. A reopen adds a `reopened` 
 
 | CLI | Module call | Output |
 |---|---|---|
-| `prd <id>` | `generatePrd(id, {llm, store, config})` | writes `data/prds/<id>.prd.json` and `.prd.md`, records a `prd_versions` row with sha256 |
+| `prd <id>` | `generatePrd(id, {llm, store, config})` | writes `data/prds/<id>/<revision>/<id>.prd.json` and `.prd.md`, records a `prd_versions` row with sha256 |
 
 A PRD that cites unknown evidence ids is repaired once, then rejected. PRD versions are numbered per
 workflow; `product.prdVersions(id)` lists them with hashes.
@@ -164,4 +213,3 @@ Example:
 ```
 
 Payloads always include `actorId` when a human acted.
-

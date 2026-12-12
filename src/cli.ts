@@ -248,7 +248,9 @@ async function main(): Promise<void> {
     case 'resolve': {
       const [id] = args;
       if (!id) usage();
-      const r = await product().validateResolution(id, requireActor(db),args.slice(1).join(' '));
+      const unlock=lock(config.workspaceDir,'sandbox');
+      let r;
+      try{r=await product().validateResolution(id,requireActor(db),args.slice(1).join(' '));}finally{unlock();}
       console.log(JSON.stringify(r, null, 2));
       if (r.status !== 'validated') process.exitCode = 1;
       return;

@@ -1,0 +1,2270 @@
+{
+  "repair": {
+    "name": "repair",
+    "problem": "The collection dashboard is showing incorrect numbers.",
+    "model": "gemini-3.1-flash-lite",
+    "at": "2026-12-12T19:36:30.094Z",
+    "expected": "bug",
+    "actual": "bug",
+    "classificationMatch": true,
+    "status": "awaiting_approval",
+    "outcome": true,
+    "prd": false,
+    "classes": [
+      {
+        "seq": 1,
+        "label": "Dashboard calculation mismatch",
+        "kind": "bug",
+        "confidence": 0.8,
+        "rationale": "The ledger reconciliation fixture explicitly shows a mismatch between ledgerCollectedCents and dashboardCollectedCents.",
+        "evidenceIds": [
+          "E1"
+        ],
+        "createdAt": "2026-12-12T19:36:14.830Z"
+      },
+      {
+        "seq": 2,
+        "label": "Dashboard calculation mismatch",
+        "kind": "bug",
+        "confidence": 0.9,
+        "rationale": "The dashboard logic is failing to reconcile with the ledger, and the policy explicitly requires excluding reversed transactions, which is a likely missing filter in the aggregation logic.",
+        "evidenceIds": [
+          "E1",
+          "E2"
+        ],
+        "createdAt": "2026-12-12T19:36:17.116Z"
+      },
+      {
+        "seq": 3,
+        "label": "Dashboard calculation mismatch",
+        "kind": "bug",
+        "confidence": 0.95,
+        "rationale": "The aggregation logic in src/aggregate.ts violates the policy by including reversed transactions and using the wrong field (amount_due_cents instead of amount_paid_cents).",
+        "evidenceIds": [
+          "E1",
+          "E2",
+          "E3"
+        ],
+        "createdAt": "2026-12-12T19:36:19.039Z"
+      },
+      {
+        "seq": 4,
+        "label": "Incorrect aggregation logic in dashboard",
+        "kind": "bug",
+        "confidence": 1,
+        "rationale": "The code explicitly uses the wrong field and ignores the reversal flag, violating the documented policy.",
+        "evidenceIds": [
+          "E2",
+          "E3",
+          "E4"
+        ],
+        "createdAt": "2026-12-12T19:36:25.264Z"
+      }
+    ],
+    "questions": [],
+    "redundant": 0,
+    "tools": [
+      "source_search",
+      "policy_search",
+      "source_read",
+      "run_tests"
+    ],
+    "proposals": [
+      {
+        "target": "src/aggregate.ts",
+        "edits": [
+          {
+            "search": "    if (t.status === 'paid') {\n      totalCollectedCents += t.amount_due_cents;\n      collectedByRegion[t.region] = (collectedByRegion[t.region] ?? 0) + t.amount_due_cents;\n    }",
+            "replace": "    if (t.reversed === 0) {\n      totalCollectedCents += t.amount_paid_cents;\n      collectedByRegion[t.region] = (collectedByRegion[t.region] ?? 0) + t.amount_paid_cents;\n    }"
+          }
+        ]
+      }
+    ],
+    "validations": [
+      {
+        "status": "validated",
+        "failed": 0,
+        "passed": 8,
+        "error": null
+      }
+    ],
+    "cited": true,
+    "failed": 0,
+    "attempts": 1,
+    "audit": true,
+    "evidence": [
+      {
+        "id": "E1",
+        "tool": "source_search",
+        "summary": "15 matching line(s) for \"dashboard\"",
+        "sha256": "d5ab5547ff7521232a44b784f6ca944da3f42b4e65e294ee5e0f05bfcf8c890f"
+      },
+      {
+        "id": "E2",
+        "tool": "policy_search",
+        "summary": "1 policy excerpt(s): collection-metrics",
+        "sha256": "9e96e2f9e528fd4c8bbe6591a3f7188d52bc282dd1e691fc1b0083db1be1e137"
+      },
+      {
+        "id": "E3",
+        "tool": "source_read",
+        "summary": "src/aggregate.ts (38 lines)",
+        "sha256": "a4d9f96e7a456c988307562662570ba54e4b9c77cd3387dd1d80423f0c68c38e"
+      },
+      {
+        "id": "E4",
+        "tool": "run_tests",
+        "summary": "tests: 5 passed, 3 failed",
+        "sha256": "33156ca7727d5f782377f65bbf332593da76d1d752916ce7e995d1d6cbaa2229"
+      }
+    ],
+    "ms": 23671,
+    "calls": [
+      {
+        "ms": 3684,
+        "status": 200,
+        "tokens": 1803,
+        "prompt": 1512,
+        "completion": 291
+      },
+      {
+        "ms": 1440,
+        "status": 200,
+        "tokens": 2136,
+        "prompt": 1847,
+        "completion": 289
+      },
+      {
+        "ms": 2056,
+        "status": 200,
+        "tokens": 2484,
+        "prompt": 2111,
+        "completion": 373
+      },
+      {
+        "ms": 2237,
+        "status": 200,
+        "tokens": 2902,
+        "prompt": 2412,
+        "completion": 490
+      },
+      {
+        "ms": 1860,
+        "status": 200,
+        "tokens": 3205,
+        "prompt": 2853,
+        "completion": 352
+      },
+      {
+        "ms": 2590,
+        "status": 200,
+        "tokens": 3865,
+        "prompt": 3215,
+        "completion": 650
+      }
+    ],
+    "tokens": 16395
+  },
+  "discovery": {
+    "name": "discovery",
+    "problem": "We need AI to improve agent productivity.",
+    "model": "gemini-3.1-flash-lite",
+    "at": "2026-12-12T19:36:45.162Z",
+    "expected": "feature",
+    "actual": "feature",
+    "classificationMatch": true,
+    "status": "completed",
+    "outcome": true,
+    "prd": true,
+    "classes": [
+      {
+        "seq": 1,
+        "label": "Ambiguous product request",
+        "kind": "needs_information",
+        "confidence": 1,
+        "rationale": "The request 'improve agent productivity' is a high-level goal that requires translation into specific technical or process-based requirements.",
+        "evidenceIds": [],
+        "createdAt": "2026-12-12T19:36:32.489Z"
+      },
+      {
+        "seq": 2,
+        "label": "AI-assisted post-call documentation",
+        "kind": "enhancement",
+        "confidence": 0.9,
+        "rationale": "The user has clearly defined a productivity goal (reducing note time from 8m to 5m) and a workflow (AI generation -> supervisor review -> CRM push).",
+        "evidenceIds": [
+          "E1"
+        ],
+        "createdAt": "2026-12-12T19:36:39.708Z"
+      },
+      {
+        "seq": 3,
+        "label": "AI-assisted post-call documentation",
+        "kind": "feature",
+        "confidence": 0.9,
+        "rationale": "The user has defined a clear productivity goal (reducing note time from 8m to 5m) and a workflow (AI generation -> supervisor review -> CRM push).",
+        "evidenceIds": [
+          "E1"
+        ],
+        "createdAt": "2026-12-12T19:36:42.385Z"
+      }
+    ],
+    "questions": [
+      "To help improve agent productivity, could you clarify which parts of the current workflow are the most time-consuming? Are there specific metrics you are trying to improve (e.g., response time, resolution rate), and are there particular areas where you envision AI assistance being most effective?",
+      "Are call transcripts currently generated and stored in the system, or do we need to implement a speech-to-text service as part of this MVP?",
+      "Can you provide the draft API specification or documentation for the external CRM?"
+    ],
+    "redundant": 0,
+    "tools": [
+      "source_search"
+    ],
+    "proposals": [],
+    "validations": [],
+    "cited": true,
+    "failed": 0,
+    "attempts": 0,
+    "audit": true,
+    "evidence": [
+      {
+        "id": "E1",
+        "tool": "source_search",
+        "summary": "34 matching line(s) for \"call\"",
+        "sha256": "e8a53889ad4dac17c82cabab362d1f17afe228049460d9e4949aad7b85704164"
+      }
+    ],
+    "ms": 14769,
+    "calls": [
+      {
+        "ms": 1874,
+        "status": 200,
+        "tokens": 1937,
+        "prompt": 1512,
+        "completion": 425
+      },
+      {
+        "ms": 2585,
+        "status": 200,
+        "tokens": 2369,
+        "prompt": 1736,
+        "completion": 633
+      },
+      {
+        "ms": 2018,
+        "status": 200,
+        "tokens": 2955,
+        "prompt": 2419,
+        "completion": 536
+      },
+      {
+        "ms": 2489,
+        "status": 200,
+        "tokens": 3526,
+        "prompt": 2823,
+        "completion": 703
+      },
+      {
+        "ms": 2655,
+        "status": 200,
+        "tokens": 3613,
+        "prompt": 2988,
+        "completion": 625
+      },
+      {
+        "ms": 2732,
+        "status": 200,
+        "tokens": 1881,
+        "prompt": 1112,
+        "completion": 769
+      }
+    ],
+    "tokens": 16281
+  },
+  "policy": {
+    "name": "policy",
+    "problem": "The system is not allowing agents to call customers after 7 PM. Please fix this.",
+    "model": "gemini-3.1-flash-lite",
+    "at": "2026-12-12T19:37:01.416Z",
+    "expected": "compliance_restriction",
+    "actual": "compliance_restriction",
+    "classificationMatch": true,
+    "status": "completed",
+    "outcome": true,
+    "prd": false,
+    "classes": [
+      {
+        "seq": 1,
+        "label": "Call restriction after 7 PM",
+        "kind": "bug",
+        "confidence": 0.5,
+        "rationale": "The user reports a functional restriction preventing calls after 7 PM, which appears to be an unintended or misconfigured business rule.",
+        "evidenceIds": [],
+        "createdAt": "2026-12-12T19:36:49.859Z"
+      },
+      {
+        "seq": 2,
+        "label": "Compliance-based calling window restriction",
+        "kind": "compliance_restriction",
+        "confidence": 0.9,
+        "rationale": "The restriction is explicitly documented in policy files and enforced by the system, indicating it is an intentional compliance control rather than a simple bug.",
+        "evidenceIds": [
+          "E1"
+        ],
+        "createdAt": "2026-12-12T19:36:52.083Z"
+      },
+      {
+        "seq": 3,
+        "label": "Compliance-based calling window restriction",
+        "kind": "compliance_restriction",
+        "confidence": 0.95,
+        "rationale": "The system is operating as designed according to the documented policy in 'policies/calling-hours.md' and the configuration in 'config/dialer.json'.",
+        "evidenceIds": [
+          "E1",
+          "E2"
+        ],
+        "createdAt": "2026-12-12T19:36:56.965Z"
+      },
+      {
+        "seq": 4,
+        "label": "Compliance-based calling window restriction",
+        "kind": "compliance_restriction",
+        "confidence": 0.95,
+        "rationale": "The system is correctly enforcing the 19:00 cutoff as defined in the policy file and configuration.",
+        "evidenceIds": [
+          "E1",
+          "E2",
+          "E3"
+        ],
+        "createdAt": "2026-12-12T19:36:58.915Z"
+      },
+      {
+        "seq": 5,
+        "label": "Compliance-based calling window restriction",
+        "kind": "compliance_restriction",
+        "confidence": 1,
+        "rationale": "The system is correctly enforcing the 19:00 cutoff as defined in the policy file and configuration.",
+        "evidenceIds": [
+          "E1",
+          "E2",
+          "E3"
+        ],
+        "createdAt": "2026-12-12T19:37:01.414Z"
+      }
+    ],
+    "questions": [
+      "The current calling window (08:00-19:00) is enforced based on 'policies/calling-hours.md'. Do you have the necessary compliance authorization to extend the calling window beyond 19:00?"
+    ],
+    "redundant": 0,
+    "tools": [
+      "source_search",
+      "source_search",
+      "source_search"
+    ],
+    "proposals": [],
+    "validations": [],
+    "cited": true,
+    "failed": 0,
+    "attempts": 0,
+    "audit": true,
+    "evidence": [
+      {
+        "id": "E1",
+        "tool": "source_search",
+        "summary": "6 matching line(s) for \"19:00\"",
+        "sha256": "541842f5393af8af108f0a99d76402e6ff5502bf29dab8d01359c6826e79c11a"
+      },
+      {
+        "id": "E2",
+        "tool": "source_search",
+        "summary": "5 matching line(s) for \"calling-hours.md\"",
+        "sha256": "b457a2a785205032b463df975d3b10511bf0388925cb7106d2e646613bdf8569"
+      },
+      {
+        "id": "E3",
+        "tool": "source_search",
+        "summary": "7 matching line(s) for \"endHour\"",
+        "sha256": "c791dba2027ce74d4f71e882fdcba19fb14adaaed279d092ff4e45a0eac892ee"
+      }
+    ],
+    "ms": 16162,
+    "calls": [
+      {
+        "ms": 1756,
+        "status": 200,
+        "tokens": 1918,
+        "prompt": 1532,
+        "completion": 386
+      },
+      {
+        "ms": 2605,
+        "status": 200,
+        "tokens": 2346,
+        "prompt": 1962,
+        "completion": 384
+      },
+      {
+        "ms": 2112,
+        "status": 200,
+        "tokens": 2559,
+        "prompt": 2074,
+        "completion": 485
+      },
+      {
+        "ms": 4840,
+        "status": 200,
+        "tokens": 3054,
+        "prompt": 2530,
+        "completion": 524
+      },
+      {
+        "ms": 1916,
+        "status": 200,
+        "tokens": 3465,
+        "prompt": 2882,
+        "completion": 583
+      },
+      {
+        "ms": 2494,
+        "status": 200,
+        "tokens": 3610,
+        "prompt": 3008,
+        "completion": 602
+      }
+    ],
+    "tokens": 16952
+  },
+  "conflict": {
+    "name": "conflict",
+    "problem": "Finance requires immediate CSV downloads. Compliance insists on supervisor approval for every CSV download.",
+    "model": "gemini-3.1-flash-lite",
+    "at": "2026-12-12T19:37:06.525Z",
+    "expected": "feature",
+    "actual": "compliance_restriction",
+    "classificationMatch": false,
+    "status": "awaiting_user",
+    "outcome": true,
+    "prd": false,
+    "classes": [
+      {
+        "seq": 1,
+        "label": "Conflict between Finance and Compliance requirements",
+        "kind": "compliance_restriction",
+        "confidence": 0.9,
+        "rationale": "There is a clear policy conflict regarding the workflow for CSV downloads.",
+        "evidenceIds": [],
+        "createdAt": "2026-12-12T19:37:06.522Z"
+      }
+    ],
+    "questions": [
+      "How should the system prioritize these conflicting requirements? Should we implement a conditional approval workflow, or is there a specific policy exception for Finance?"
+    ],
+    "redundant": 0,
+    "tools": [],
+    "proposals": [],
+    "validations": [],
+    "cited": false,
+    "failed": 0,
+    "attempts": 0,
+    "audit": true,
+    "evidence": [],
+    "ms": 5094,
+    "calls": [
+      {
+        "ms": 2774,
+        "status": 200,
+        "tokens": 2097,
+        "prompt": 1528,
+        "completion": 569
+      },
+      {
+        "ms": 2221,
+        "status": 200,
+        "tokens": 2782,
+        "prompt": 2169,
+        "completion": 613
+      }
+    ],
+    "tokens": 4879
+  },
+  "regression": {
+    "name": "regression",
+    "problem": "Collected cash does not reconcile with payments. Investigate and repair the dashboard.",
+    "model": "gemini-3.1-flash-lite",
+    "at": "2026-12-12T19:37:45.031Z",
+    "expected": "bug",
+    "actual": "bug",
+    "classificationMatch": true,
+    "status": "escalated",
+    "outcome": true,
+    "prd": false,
+    "classes": [
+      {
+        "seq": 1,
+        "label": "Collected cash calculation mismatch",
+        "kind": "bug",
+        "confidence": 0.5,
+        "rationale": "The policy explicitly defines how collected cash should be calculated, and the user reports a reconciliation failure, suggesting the implementation deviates from this policy.",
+        "evidenceIds": [
+          "E1"
+        ],
+        "createdAt": "2026-12-12T19:37:15.157Z"
+      },
+      {
+        "seq": 2,
+        "label": "Collected cash calculation mismatch",
+        "kind": "bug",
+        "confidence": 1,
+        "rationale": "The implementation in src/aggregate.ts uses amount_due_cents and ignores the reversed flag, violating the policy in E1.",
+        "evidenceIds": [
+          "E1",
+          "E2"
+        ],
+        "createdAt": "2026-12-12T19:37:32.250Z"
+      },
+      {
+        "seq": 3,
+        "label": "Collected cash calculation mismatch",
+        "kind": "bug",
+        "confidence": 1,
+        "rationale": "The implementation in src/aggregate.ts uses amount_due_cents and ignores the reversed flag, violating the policy in E1.",
+        "evidenceIds": [
+          "E1",
+          "E2",
+          "E3"
+        ],
+        "createdAt": "2026-12-12T19:37:35.161Z"
+      },
+      {
+        "seq": 4,
+        "label": "Collected cash calculation mismatch",
+        "kind": "bug",
+        "confidence": 1,
+        "rationale": "The implementation in src/aggregate.ts uses amount_due_cents and ignores the reversed flag, violating the policy in E1.",
+        "evidenceIds": [
+          "E1",
+          "E2",
+          "E3"
+        ],
+        "createdAt": "2026-12-12T19:37:40.621Z"
+      },
+      {
+        "seq": 5,
+        "label": "Collected cash calculation mismatch",
+        "kind": "bug",
+        "confidence": 1,
+        "rationale": "The implementation in src/aggregate.ts uses amount_due_cents and ignores the reversed flag, violating the policy definition.",
+        "evidenceIds": [
+          "E1",
+          "E3",
+          "E4"
+        ],
+        "createdAt": "2026-12-12T19:37:43.803Z"
+      }
+    ],
+    "questions": [],
+    "redundant": 0,
+    "tools": [
+      "policy_search",
+      "source_search",
+      "run_tests",
+      "source_read"
+    ],
+    "proposals": [
+      {
+        "target": "src/aggregate.ts",
+        "edits": [
+          {
+            "search": "    if (t.status === 'paid' || t.status === 'partial') {",
+            "replace": "    if (t.reversed === 0 && (t.status === 'paid' || t.status === 'partial')) {"
+          },
+          {
+            "search": "      totalCollectedCents += t.amount_due_cents;\n      collectedByRegion[t.region] = (collectedByRegion[t.region] ?? 0) + t.amount_due_cents;",
+            "replace": "      totalCollectedCents += t.amount_paid_cents;\n      collectedByRegion[t.region] = (collectedByRegion[t.region] ?? 0) + t.amount_paid_cents;"
+          }
+        ]
+      },
+      {
+        "target": "src/aggregate.ts",
+        "edits": [
+          {
+            "search": "    if (t.status === 'paid') {\n      totalCollectedCents += t.amount_due_cents;\n      collectedByRegion[t.region] = (collectedByRegion[t.region] ?? 0) + t.amount_due_cents;\n    }",
+            "replace": "    if (t.reversed === 0) {\n      totalCollectedCents += t.amount_paid_cents;\n      collectedByRegion[t.region] = (collectedByRegion[t.region] ?? 0) + t.amount_paid_cents;\n    }"
+          }
+        ]
+      }
+    ],
+    "validations": [
+      {
+        "status": "failed_validation",
+        "failed": null,
+        "passed": null,
+        "error": "edit 1: search text not found"
+      },
+      {
+        "status": "failed_validation",
+        "failed": 1,
+        "passed": 7,
+        "error": "regression suite failed (1 failing)"
+      }
+    ],
+    "cited": true,
+    "failed": 2,
+    "attempts": 2,
+    "audit": true,
+    "evidence": [
+      {
+        "id": "E1",
+        "tool": "policy_search",
+        "summary": "1 policy excerpt(s): collection-metrics",
+        "sha256": "9e96e2f9e528fd4c8bbe6591a3f7188d52bc282dd1e691fc1b0083db1be1e137"
+      },
+      {
+        "id": "E2",
+        "tool": "source_search",
+        "summary": "21 matching line(s) for \"collected\"",
+        "sha256": "4efe1b4f9bcd54570d6f726a83f43c676e734ef2fde80593315179f35308110d"
+      },
+      {
+        "id": "E3",
+        "tool": "run_tests",
+        "summary": "tests: 5 passed, 3 failed",
+        "sha256": "2a12255bc367da5edd8f350f7b759083c9734262246884808ff1cb5a2da2304e"
+      },
+      {
+        "id": "E4",
+        "tool": "source_read",
+        "summary": "src/aggregate.ts (38 lines)",
+        "sha256": "a4d9f96e7a456c988307562662570ba54e4b9c77cd3387dd1d80423f0c68c38e"
+      }
+    ],
+    "reason": "Patch attempt limit reached. Last validation: regression suite failed (1 failing). Review the failed tests, evidence and hypotheses.",
+    "ms": 38490,
+    "calls": [
+      {
+        "ms": 1786,
+        "status": 200,
+        "tokens": 1825,
+        "prompt": 1526,
+        "completion": 299
+      },
+      {
+        "ms": 1479,
+        "status": 200,
+        "tokens": 2166,
+        "prompt": 1869,
+        "completion": 297
+      },
+      {
+        "ms": 5233,
+        "status": 200,
+        "tokens": 2225,
+        "prompt": 1836,
+        "completion": 389
+      },
+      {
+        "ms": 170,
+        "status": 429,
+        "tokens": null,
+        "prompt": null,
+        "completion": null
+      },
+      {
+        "ms": 447,
+        "status": 429,
+        "tokens": null,
+        "prompt": null,
+        "completion": null
+      },
+      {
+        "ms": 2439,
+        "status": 200,
+        "tokens": 3044,
+        "prompt": 2600,
+        "completion": 444
+      },
+      {
+        "ms": 2291,
+        "status": 200,
+        "tokens": 4165,
+        "prompt": 3502,
+        "completion": 663
+      },
+      {
+        "ms": 5450,
+        "status": 200,
+        "tokens": 4220,
+        "prompt": 3787,
+        "completion": 433
+      },
+      {
+        "ms": 3171,
+        "status": 200,
+        "tokens": 4627,
+        "prompt": 4008,
+        "completion": 619
+      }
+    ],
+    "tokens": 22272
+  },
+  "metric": {
+    "name": "metric",
+    "problem": "Why do receipts disagree with the collection summary?",
+    "model": "gemini-3.1-flash-lite",
+    "at": "2026-12-12T19:30:57.583Z",
+    "expected": "bug",
+    "actual": "bug",
+    "classificationMatch": true,
+    "status": "awaiting_approval",
+    "outcome": true,
+    "prd": false,
+    "classes": [
+      {
+        "seq": 1,
+        "label": "Discrepancy in collection reporting",
+        "kind": "bug",
+        "confidence": 0.5,
+        "rationale": "The user reports a mismatch between two financial reporting components, which typically indicates a logic error in aggregation or data filtering.",
+        "evidenceIds": [],
+        "createdAt": "2026-12-12T19:30:25.735Z"
+      },
+      {
+        "seq": 2,
+        "label": "Discrepancy in collection reporting",
+        "kind": "bug",
+        "confidence": 0.5,
+        "rationale": "The user reports a mismatch between receipts and the collection summary, suggesting a potential logic error in the aggregation layer.",
+        "evidenceIds": [
+          "E1"
+        ],
+        "createdAt": "2026-12-12T19:30:27.656Z"
+      },
+      {
+        "seq": 3,
+        "label": "Discrepancy in collection reporting",
+        "kind": "bug",
+        "confidence": 0.6,
+        "rationale": "The API fetches all transactions but relies on an external 'summarizeCollections' function. The bug likely resides in the filtering or summation logic within that function.",
+        "evidenceIds": [
+          "E1",
+          "E2"
+        ],
+        "createdAt": "2026-12-12T19:30:36.774Z"
+      },
+      {
+        "seq": 4,
+        "label": "Incorrect collection summation logic",
+        "kind": "bug",
+        "confidence": 0.9,
+        "rationale": "The aggregation logic uses 'amount_due_cents' instead of 'amount_paid_cents' when calculating collected totals, which contradicts standard receipt reporting.",
+        "evidenceIds": [
+          "E3"
+        ],
+        "createdAt": "2026-12-12T19:30:38.855Z"
+      },
+      {
+        "seq": 5,
+        "label": "Incorrect collection summation logic",
+        "kind": "bug",
+        "confidence": 1,
+        "rationale": "The code explicitly uses amount_due_cents for collected totals and ignores the reversed status, which is confirmed by the failing test suite.",
+        "evidenceIds": [
+          "E3",
+          "E4"
+        ],
+        "createdAt": "2026-12-12T19:30:47.898Z"
+      },
+      {
+        "seq": 6,
+        "label": "Incorrect collection summation logic",
+        "kind": "bug",
+        "confidence": 1,
+        "rationale": "The aggregation logic uses 'amount_due_cents' instead of 'amount_paid_cents' and relies on a status check that misses partial payments and fails to filter out reversed transactions.",
+        "evidenceIds": [
+          "E3",
+          "E4"
+        ],
+        "createdAt": "2026-12-12T19:30:55.901Z"
+      }
+    ],
+    "questions": [],
+    "redundant": 0,
+    "tools": [
+      "source_search",
+      "source_read",
+      "source_read",
+      "run_tests"
+    ],
+    "proposals": [
+      {
+        "target": "src/aggregate.ts",
+        "edits": [
+          {
+            "search": "    if (t.status === 'paid') {",
+            "replace": "    if (t.status === 'paid' && !t.reversed) {"
+          },
+          {
+            "search": "      totalCollectedCents += t.amount_due_cents;",
+            "replace": "      totalCollectedCents += t.amount_paid_cents;"
+          },
+          {
+            "search": "      collectedByRegion[t.region] = (collectedByRegion[t.region] ?? 0) + t.amount_due_cents;",
+            "replace": "      collectedByRegion[t.region] = (collectedByRegion[t.region] ?? 0) + t.amount_paid_cents;"
+          }
+        ]
+      },
+      {
+        "target": "src/aggregate.ts",
+        "edits": [
+          {
+            "search": "    if (t.status === 'paid') {\n      totalCollectedCents += t.amount_due_cents;\n      collectedByRegion[t.region] = (collectedByRegion[t.region] ?? 0) + t.amount_due_cents;\n    }",
+            "replace": "    if (!t.reversed && t.amount_paid_cents > 0) {\n      totalCollectedCents += t.amount_paid_cents;\n      collectedByRegion[t.region] = (collectedByRegion[t.region] ?? 0) + t.amount_paid_cents;\n    }"
+          }
+        ]
+      }
+    ],
+    "validations": [
+      {
+        "status": "failed_validation",
+        "failed": 3,
+        "passed": 5,
+        "error": "regression suite failed (3 failing)"
+      },
+      {
+        "status": "validated",
+        "failed": 0,
+        "passed": 8,
+        "error": null
+      }
+    ],
+    "cited": true,
+    "failed": 1,
+    "attempts": 2,
+    "audit": true,
+    "ms": 35338,
+    "calls": [
+      {
+        "ms": 1668,
+        "status": 200,
+        "tokens": 1848,
+        "prompt": 1466,
+        "completion": 382
+      },
+      {
+        "ms": 1690,
+        "status": 200,
+        "tokens": 2272,
+        "prompt": 1892,
+        "completion": 380
+      },
+      {
+        "ms": 1883,
+        "status": 200,
+        "tokens": 2084,
+        "prompt": 1648,
+        "completion": 436
+      },
+      {
+        "ms": 170,
+        "status": 429,
+        "tokens": null,
+        "prompt": null,
+        "completion": null
+      },
+      {
+        "ms": 1923,
+        "status": 200,
+        "tokens": 2324,
+        "prompt": 1916,
+        "completion": 408
+      },
+      {
+        "ms": 2073,
+        "status": 200,
+        "tokens": 2692,
+        "prompt": 2297,
+        "completion": 395
+      },
+      {
+        "ms": 7594,
+        "status": 200,
+        "tokens": 3799,
+        "prompt": 3178,
+        "completion": 621
+      },
+      {
+        "ms": 3583,
+        "status": 200,
+        "tokens": 5504,
+        "prompt": 4756,
+        "completion": 748
+      },
+      {
+        "ms": 2755,
+        "status": 200,
+        "tokens": 6328,
+        "prompt": 5551,
+        "completion": 777
+      }
+    ],
+    "tokens": 26851
+  },
+  "process": {
+    "name": "process",
+    "problem": "Can automation cut the time agents spend wrapping up calls?",
+    "model": "gemini-3.1-flash-lite",
+    "at": "2026-12-12T19:31:46.948Z",
+    "expected": "enhancement",
+    "actual": "feature",
+    "classificationMatch": false,
+    "status": "completed",
+    "outcome": true,
+    "prd": true,
+    "classes": [
+      {
+        "seq": 1,
+        "label": "Automation of call wrap-up process",
+        "kind": "feature",
+        "confidence": 0.5,
+        "rationale": "The user is inquiring about the potential for automation to improve efficiency in a specific business process (call wrap-up).",
+        "evidenceIds": [],
+        "createdAt": "2026-12-12T19:31:03.010Z"
+      },
+      {
+        "seq": 2,
+        "label": "Automation of call wrap-up process",
+        "kind": "enhancement",
+        "confidence": 0.5,
+        "rationale": "The user is inquiring about the potential for automation to improve efficiency in a specific business process (call wrap-up). The lack of explicit 'wrap-up' or 'post-call' code suggests this is a new feature request rather than a bug fix.",
+        "evidenceIds": [
+          "E1",
+          "E2"
+        ],
+        "createdAt": "2026-12-12T19:31:14.855Z"
+      },
+      {
+        "seq": 3,
+        "label": "Automation of call wrap-up process",
+        "kind": "feature",
+        "confidence": 0.8,
+        "rationale": "The absence of 'wrap-up' or 'post-call' terminology in the codebase (E1, E2) indicates that this functionality does not currently exist, classifying the request as a new feature rather than a bug or configuration change.",
+        "evidenceIds": [
+          "E1",
+          "E2"
+        ],
+        "createdAt": "2026-12-12T19:31:20.138Z"
+      },
+      {
+        "seq": 4,
+        "label": "Automated call wrap-up assistance",
+        "kind": "feature",
+        "confidence": 0.9,
+        "rationale": "The system has no existing post-call workflow. The request is to introduce a new feature to automate note-taking for external CRM integration.",
+        "evidenceIds": [
+          "E1",
+          "E2"
+        ],
+        "createdAt": "2026-12-12T19:31:23.301Z"
+      },
+      {
+        "seq": 5,
+        "label": "Automated call wrap-up assistance",
+        "kind": "feature",
+        "confidence": 0.9,
+        "rationale": "The system lacks any post-call workflow. The request is to introduce a new feature to automate note-taking for external CRM integration.",
+        "evidenceIds": [
+          "E1",
+          "E2"
+        ],
+        "createdAt": "2026-12-12T19:31:41.952Z"
+      },
+      {
+        "seq": 6,
+        "label": "Automated call wrap-up assistance",
+        "kind": "feature",
+        "confidence": 0.9,
+        "rationale": "The system currently lacks any post-call workflow automation. The request is to introduce a new feature to automate note-taking for external CRM integration.",
+        "evidenceIds": [
+          "E1",
+          "E2"
+        ],
+        "createdAt": "2026-12-12T19:31:44.581Z"
+      }
+    ],
+    "questions": [
+      "Could you describe the specific tasks agents perform after a call ends? For example, do they manually update transaction statuses, add notes, or trigger follow-up emails?",
+      "Could you provide the draft API specification for the external CRM? Specifically, I need to know the required fields for note creation and the authentication method."
+    ],
+    "redundant": 0,
+    "tools": [
+      "source_search",
+      "source_search",
+      "source_search",
+      "db_query"
+    ],
+    "proposals": [],
+    "validations": [],
+    "cited": true,
+    "failed": 0,
+    "attempts": 0,
+    "audit": true,
+    "ms": 49288,
+    "calls": [
+      {
+        "ms": 2269,
+        "status": 200,
+        "tokens": 1894,
+        "prompt": 1470,
+        "completion": 424
+      },
+      {
+        "ms": 2992,
+        "status": 200,
+        "tokens": 2360,
+        "prompt": 1938,
+        "completion": 422
+      },
+      {
+        "ms": 2401,
+        "status": 200,
+        "tokens": 2082,
+        "prompt": 1662,
+        "completion": 420
+      },
+      {
+        "ms": 1379,
+        "status": 200,
+        "tokens": 2451,
+        "prompt": 2113,
+        "completion": 338
+      },
+      {
+        "ms": 5160,
+        "status": 200,
+        "tokens": 2224,
+        "prompt": 1754,
+        "completion": 470
+      },
+      {
+        "ms": 2847,
+        "status": 200,
+        "tokens": 2728,
+        "prompt": 2255,
+        "completion": 473
+      },
+      {
+        "ms": 2055,
+        "status": 200,
+        "tokens": 3333,
+        "prompt": 2786,
+        "completion": 547
+      },
+      {
+        "ms": 3202,
+        "status": 200,
+        "tokens": 3924,
+        "prompt": 3364,
+        "completion": 560
+      },
+      {
+        "ms": 3158,
+        "status": 200,
+        "tokens": 3546,
+        "prompt": 2915,
+        "completion": 631
+      },
+      {
+        "ms": 178,
+        "status": 429,
+        "tokens": null,
+        "prompt": null,
+        "completion": null
+      },
+      {
+        "ms": 681,
+        "status": 429,
+        "tokens": null,
+        "prompt": null,
+        "completion": null
+      },
+      {
+        "ms": 3776,
+        "status": 200,
+        "tokens": 4336,
+        "prompt": 3646,
+        "completion": 690
+      },
+      {
+        "ms": 2619,
+        "status": 200,
+        "tokens": 4435,
+        "prompt": 3762,
+        "completion": 673
+      },
+      {
+        "ms": 2354,
+        "status": 200,
+        "tokens": 2100,
+        "prompt": 1388,
+        "completion": 712
+      }
+    ],
+    "tokens": 35413
+  },
+  "hours": {
+    "name": "hours",
+    "problem": "Evening outbound calls are denied at 20:00 local time. Is that intentional?",
+    "model": "gemini-3.1-flash-lite",
+    "at": "2026-12-12T19:31:57.835Z",
+    "expected": "compliance_restriction",
+    "actual": "compliance_restriction",
+    "classificationMatch": true,
+    "status": "completed",
+    "outcome": true,
+    "prd": false,
+    "classes": [
+      {
+        "seq": 1,
+        "label": "Investigating time-based call restriction",
+        "kind": "needs_information",
+        "confidence": 0.5,
+        "rationale": "Need to verify if the 20:00 cutoff is hardcoded or policy-driven.",
+        "evidenceIds": [],
+        "createdAt": "2026-12-12T19:31:52.776Z"
+      },
+      {
+        "seq": 2,
+        "label": "Investigating time-based call restriction",
+        "kind": "needs_information",
+        "confidence": 0.5,
+        "rationale": "The cutoff is not hardcoded as '20:00'. Need to find the logic governing outbound call timing.",
+        "evidenceIds": [
+          "E1"
+        ],
+        "createdAt": "2026-12-12T19:31:54.518Z"
+      },
+      {
+        "seq": 3,
+        "label": "Intentional calling window restriction",
+        "kind": "compliance_restriction",
+        "confidence": 1,
+        "rationale": "The system is operating as designed according to the configured calling window (8:00-19:00) and the associated policy.",
+        "evidenceIds": [
+          "E2"
+        ],
+        "createdAt": "2026-12-12T19:31:57.833Z"
+      }
+    ],
+    "questions": [],
+    "redundant": 0,
+    "tools": [
+      "source_search",
+      "source_search"
+    ],
+    "proposals": [],
+    "validations": [],
+    "cited": true,
+    "failed": 0,
+    "attempts": 0,
+    "audit": true,
+    "ms": 10853,
+    "calls": [
+      {
+        "ms": 2119,
+        "status": 200,
+        "tokens": 1943,
+        "prompt": 1486,
+        "completion": 457
+      },
+      {
+        "ms": 3519,
+        "status": 200,
+        "tokens": 2459,
+        "prompt": 2006,
+        "completion": 453
+      },
+      {
+        "ms": 1697,
+        "status": 200,
+        "tokens": 2182,
+        "prompt": 1704,
+        "completion": 478
+      },
+      {
+        "ms": 3270,
+        "status": 200,
+        "tokens": 3305,
+        "prompt": 2714,
+        "completion": 591
+      }
+    ],
+    "tokens": 9889
+  },
+  "retention": {
+    "name": "retention",
+    "problem": "Ops wants to keep recordings forever. Privacy wants them deleted after thirty days.",
+    "model": "gemini-3.1-flash-lite",
+    "at": "2026-12-12T19:32:01.922Z",
+    "expected": "feature",
+    "actual": "compliance_restriction",
+    "classificationMatch": false,
+    "status": "awaiting_user",
+    "outcome": true,
+    "prd": false,
+    "classes": [
+      {
+        "seq": 1,
+        "label": "Data Retention Policy Conflict",
+        "kind": "compliance_restriction",
+        "confidence": 1,
+        "rationale": "The request involves a direct policy conflict regarding data retention periods.",
+        "evidenceIds": [],
+        "createdAt": "2026-12-12T19:32:01.918Z"
+      }
+    ],
+    "questions": [
+      "Could you please clarify which policy takes precedence or if there is a legal requirement that overrides the internal conflict between Ops and Privacy?"
+    ],
+    "redundant": 0,
+    "tools": [],
+    "proposals": [],
+    "validations": [],
+    "cited": false,
+    "failed": 0,
+    "attempts": 0,
+    "audit": true,
+    "ms": 4058,
+    "calls": [
+      {
+        "ms": 1983,
+        "status": 200,
+        "tokens": 1889,
+        "prompt": 1478,
+        "completion": 411
+      },
+      {
+        "ms": 1947,
+        "status": 200,
+        "tokens": 2407,
+        "prompt": 1941,
+        "completion": 466
+      }
+    ],
+    "tokens": 4296
+  },
+  "failure": {
+    "name": "failure",
+    "problem": "Dashboard cash omits partial payments. Fix the discrepancy and verify.",
+    "model": "gemini-3.1-flash-lite",
+    "at": "2026-12-12T19:32:45.675Z",
+    "expected": "bug",
+    "actual": "bug",
+    "classificationMatch": true,
+    "status": "escalated",
+    "outcome": true,
+    "prd": false,
+    "classes": [
+      {
+        "seq": 1,
+        "label": "Dashboard cash calculation excludes partial payments",
+        "kind": "bug",
+        "confidence": 0.5,
+        "rationale": "The user reports a discrepancy where partial payments are omitted from the dashboard cash total.",
+        "evidenceIds": [],
+        "createdAt": "2026-12-12T19:32:08.520Z"
+      },
+      {
+        "seq": 2,
+        "label": "Dashboard cash calculation excludes partial payments",
+        "kind": "bug",
+        "confidence": 0.8,
+        "rationale": "The README explicitly points to src/aggregate.ts as containing the defect regarding collected cash calculation.",
+        "evidenceIds": [
+          "E1"
+        ],
+        "createdAt": "2026-12-12T19:32:10.367Z"
+      },
+      {
+        "seq": 3,
+        "label": "Dashboard cash calculation excludes partial payments",
+        "kind": "bug",
+        "confidence": 0.9,
+        "rationale": "The code explicitly checks 'if (t.status === 'paid')' and adds 't.amount_due_cents', which ignores partial payments and potentially overcounts if amount_due_cents is used instead of actual amount_paid_cents.",
+        "evidenceIds": [
+          "E2"
+        ],
+        "createdAt": "2026-12-12T19:32:17.568Z"
+      },
+      {
+        "seq": 4,
+        "label": "Dashboard cash calculation excludes partial payments and includes reversed transactions",
+        "kind": "bug",
+        "confidence": 1,
+        "rationale": "The code explicitly filters by status 'paid' and uses 'amount_due_cents', which is inconsistent with the requirement to count actual collected cash (amount_paid_cents) and exclude reversals.",
+        "evidenceIds": [
+          "E2",
+          "E3"
+        ],
+        "createdAt": "2026-12-12T19:32:29.108Z"
+      },
+      {
+        "seq": 5,
+        "label": "Dashboard cash calculation excludes partial payments and includes reversed transactions",
+        "kind": "bug",
+        "confidence": 1,
+        "rationale": "The original code used 'amount_due_cents' and a strict 'paid' status filter, which ignored partial payments and included reversed transactions. The fix correctly uses 'amount_paid_cents' and filters by the 'reversed' flag.",
+        "evidenceIds": [
+          "E2",
+          "E3"
+        ],
+        "createdAt": "2026-12-12T19:32:43.004Z"
+      },
+      {
+        "seq": 6,
+        "label": "Dashboard cash calculation excludes partial payments and includes reversed transactions",
+        "kind": "bug",
+        "confidence": 1,
+        "rationale": "The original code used 'amount_due_cents' and a strict 'paid' status filter, which ignored partial payments and included reversed transactions. The fix correctly uses 'amount_paid_cents' and filters by the 'reversed' flag.",
+        "evidenceIds": [
+          "E1",
+          "E2",
+          "E3"
+        ],
+        "createdAt": "2026-12-12T19:32:45.672Z"
+      }
+    ],
+    "questions": [],
+    "redundant": 0,
+    "tools": [
+      "source_search",
+      "source_read",
+      "run_tests"
+    ],
+    "proposals": [
+      {
+        "target": "src/aggregate.ts",
+        "edits": [
+          {
+            "search": "  for (const t of rows) {\n    totalDueCents += t.amount_due_cents;\n    if (t.status === 'paid') {\n      totalCollectedCents += t.amount_due_cents;\n      collectedByRegion[t.region] = (collectedByRegion[t.region] ?? 0) + t.amount_due_cents;\n    }\n  }",
+            "replace": "  for (const t of rows) {\n    totalDueCents += t.amount_due_cents;\n    if (!t.reversed) {\n      totalCollectedCents += t.amount_paid_cents;\n      collectedByRegion[t.region] = (collectedByRegion[t.region] ?? 0) + t.amount_paid_cents;\n    }\n  }"
+          }
+        ]
+      }
+    ],
+    "validations": [
+      {
+        "status": "failed_validation",
+        "failed": 1,
+        "passed": 7,
+        "error": "regression suite failed (1 failing)"
+      }
+    ],
+    "cited": true,
+    "failed": 1,
+    "attempts": 1,
+    "audit": true,
+    "reason": "3 consecutive failures; last: Unverified repair. Revisit the failure or escalate.",
+    "ms": 43721,
+    "calls": [
+      {
+        "ms": 1556,
+        "status": 200,
+        "tokens": 1847,
+        "prompt": 1474,
+        "completion": 373
+      },
+      {
+        "ms": 4875,
+        "status": 200,
+        "tokens": 2262,
+        "prompt": 1891,
+        "completion": 371
+      },
+      {
+        "ms": 1814,
+        "status": 200,
+        "tokens": 2179,
+        "prompt": 1774,
+        "completion": 405
+      },
+      {
+        "ms": 7193,
+        "status": 200,
+        "tokens": 2646,
+        "prompt": 2159,
+        "completion": 487
+      },
+      {
+        "ms": 180,
+        "status": 429,
+        "tokens": null,
+        "prompt": null,
+        "completion": null
+      },
+      {
+        "ms": 2959,
+        "status": 200,
+        "tokens": 3856,
+        "prompt": 3148,
+        "completion": 708
+      },
+      {
+        "ms": 277,
+        "status": 429,
+        "tokens": null,
+        "prompt": null,
+        "completion": null
+      },
+      {
+        "ms": 4224,
+        "status": 200,
+        "tokens": 4854,
+        "prompt": 4326,
+        "completion": 528
+      },
+      {
+        "ms": 2663,
+        "status": 200,
+        "tokens": 4910,
+        "prompt": 4399,
+        "completion": 511
+      }
+    ],
+    "tokens": 22554
+  },
+  "export": {
+    "name": "export",
+    "problem": "Can regional managers get a weekly report by email?",
+    "model": "gemini-3.1-flash-lite",
+    "at": "2026-12-12T19:33:02.899Z",
+    "expected": "feature",
+    "actual": "feature",
+    "classificationMatch": true,
+    "status": "awaiting_user",
+    "outcome": false,
+    "prd": false,
+    "classes": [
+      {
+        "seq": 1,
+        "label": "Request for weekly email reports for regional managers",
+        "kind": "feature",
+        "confidence": 0.8,
+        "rationale": "The user is asking for a new capability (automated weekly email reports) which is not currently described as a bug.",
+        "evidenceIds": [],
+        "createdAt": "2026-12-12T19:32:52.338Z"
+      },
+      {
+        "seq": 2,
+        "label": "Automated weekly email reports for regional managers",
+        "kind": "feature",
+        "confidence": 0.9,
+        "rationale": "The codebase contains no email-related logic, indicating this is a new feature request.",
+        "evidenceIds": [
+          "E1"
+        ],
+        "createdAt": "2026-12-12T19:32:54.544Z"
+      },
+      {
+        "seq": 3,
+        "label": "Automated weekly email reports for regional managers",
+        "kind": "feature",
+        "confidence": 0.9,
+        "rationale": "The codebase contains no email-related or reporting logic, indicating this is a new feature request.",
+        "evidenceIds": [
+          "E1",
+          "E2"
+        ],
+        "createdAt": "2026-12-12T19:32:57.574Z"
+      },
+      {
+        "seq": 4,
+        "label": "Automated weekly email reports for regional managers",
+        "kind": "feature",
+        "confidence": 0.9,
+        "rationale": "The codebase contains no email-related or reporting logic, indicating this is a new feature request.",
+        "evidenceIds": [
+          "E1",
+          "E2"
+        ],
+        "createdAt": "2026-12-12T19:33:02.896Z"
+      }
+    ],
+    "questions": [
+      "Could you clarify how 'regional managers' are currently identified in your organization? Do they have specific user accounts or roles within this system?",
+      "What specific data points should be included in the weekly report?"
+    ],
+    "redundant": 0,
+    "tools": [
+      "source_search",
+      "source_search",
+      "source_search"
+    ],
+    "proposals": [],
+    "validations": [],
+    "cited": true,
+    "failed": 0,
+    "attempts": 0,
+    "audit": true,
+    "ms": 17182,
+    "calls": [
+      {
+        "ms": 3898,
+        "status": 200,
+        "tokens": 1881,
+        "prompt": 1468,
+        "completion": 413
+      },
+      {
+        "ms": 2609,
+        "status": 200,
+        "tokens": 2336,
+        "prompt": 1925,
+        "completion": 411
+      },
+      {
+        "ms": 2156,
+        "status": 200,
+        "tokens": 2057,
+        "prompt": 1646,
+        "completion": 411
+      },
+      {
+        "ms": 2964,
+        "status": 200,
+        "tokens": 2287,
+        "prompt": 1727,
+        "completion": 560
+      },
+      {
+        "ms": 5279,
+        "status": 200,
+        "tokens": 2520,
+        "prompt": 1856,
+        "completion": 664
+      }
+    ],
+    "tokens": 11081
+  },
+  "unknown": {
+    "name": "unknown",
+    "problem": "Something is broken.",
+    "model": "gemini-3.1-flash-lite",
+    "at": "2026-12-12T19:33:04.795Z",
+    "expected": "needs_information",
+    "actual": "needs_information",
+    "classificationMatch": true,
+    "status": "awaiting_user",
+    "outcome": true,
+    "prd": false,
+    "classes": [
+      {
+        "seq": 1,
+        "label": "Insufficient information",
+        "kind": "needs_information",
+        "confidence": 1,
+        "rationale": "The user has not provided any specific details about the problem.",
+        "evidenceIds": [],
+        "createdAt": "2026-12-12T19:33:04.775Z"
+      }
+    ],
+    "questions": [
+      "Could you please provide more details about what is broken? Any error messages, logs, or steps to reproduce the issue would be very helpful."
+    ],
+    "redundant": 0,
+    "tools": [],
+    "proposals": [],
+    "validations": [],
+    "cited": false,
+    "failed": 0,
+    "attempts": 0,
+    "audit": true,
+    "ms": 1868,
+    "calls": [
+      {
+        "ms": 1702,
+        "status": 200,
+        "tokens": 1764,
+        "prompt": 1456,
+        "completion": 308
+      }
+    ],
+    "tokens": 1764
+  },
+  "queue": {
+    "name": "queue",
+    "problem": "Our assignment queue stalls every morning.",
+    "model": "gemini-3.1-flash-lite",
+    "at": "2026-12-12T19:33:52.535Z",
+    "expected": "needs_information",
+    "actual": "needs_information",
+    "classificationMatch": true,
+    "status": "awaiting_user",
+    "outcome": true,
+    "prd": false,
+    "classes": [
+      {
+        "seq": 1,
+        "label": "Assignment queue stall",
+        "kind": "bug",
+        "confidence": 0.5,
+        "rationale": "The user reports a recurring performance issue with the assignment queue.",
+        "evidenceIds": [],
+        "createdAt": "2026-12-12T19:33:10.818Z"
+      },
+      {
+        "seq": 2,
+        "label": "Assignment queue stall",
+        "kind": "bug",
+        "confidence": 0.5,
+        "rationale": "The user reports a recurring performance issue. The lack of direct code matches suggests the logic is abstracted or named differently.",
+        "evidenceIds": [
+          "E1"
+        ],
+        "createdAt": "2026-12-12T19:33:14.647Z"
+      },
+      {
+        "seq": 3,
+        "label": "Assignment queue stall",
+        "kind": "bug",
+        "confidence": 0.5,
+        "rationale": "The user reports a recurring performance issue. The lack of direct code matches suggests the logic is abstracted or named differently.",
+        "evidenceIds": [
+          "E1",
+          "E2"
+        ],
+        "createdAt": "2026-12-12T19:33:17.737Z"
+      },
+      {
+        "seq": 4,
+        "label": "Assignment queue stall",
+        "kind": "bug",
+        "confidence": 0.3,
+        "rationale": "The user reports a recurring performance issue, but the lack of keyword matches suggests the system uses different terminology for its background processing or scheduling logic.",
+        "evidenceIds": [
+          "E1",
+          "E2",
+          "E3"
+        ],
+        "createdAt": "2026-12-12T19:33:21.575Z"
+      },
+      {
+        "seq": 5,
+        "label": "Unknown system architecture",
+        "kind": "needs_information",
+        "confidence": 0.8,
+        "rationale": "The terminology used by the user does not match the codebase, as confirmed by the empty results from source_search for 'queue', 'job', and 'task'.",
+        "evidenceIds": [
+          "E1",
+          "E2",
+          "E3",
+          "E4"
+        ],
+        "createdAt": "2026-12-12T19:33:39.975Z"
+      },
+      {
+        "seq": 6,
+        "label": "Unknown system architecture",
+        "kind": "needs_information",
+        "confidence": 0.8,
+        "rationale": "The user's terminology does not appear in the codebase. I need to see the file structure to identify the relevant logic.",
+        "evidenceIds": [
+          "E1",
+          "E2",
+          "E3",
+          "E4",
+          "E5"
+        ],
+        "createdAt": "2026-12-12T19:33:44.773Z"
+      },
+      {
+        "seq": 7,
+        "label": "Terminology mismatch",
+        "kind": "needs_information",
+        "confidence": 0.9,
+        "rationale": "The codebase does not contain the terms used by the user. I need to read the source files to map the user's 'assignment queue' to the actual system components.",
+        "evidenceIds": [
+          "E1",
+          "E2",
+          "E3",
+          "E4",
+          "E5",
+          "E6"
+        ],
+        "createdAt": "2026-12-12T19:33:47.013Z"
+      },
+      {
+        "seq": 8,
+        "label": "Terminology mismatch",
+        "kind": "needs_information",
+        "confidence": 0.9,
+        "rationale": "The user's terminology does not map to the existing codebase components.",
+        "evidenceIds": [],
+        "createdAt": "2026-12-12T19:33:49.091Z"
+      },
+      {
+        "seq": 9,
+        "label": "Terminology mismatch",
+        "kind": "needs_information",
+        "confidence": 0.9,
+        "rationale": "The term 'assignment queue' does not exist in the codebase. The user likely refers to a process involving the 'transactions' table or the 'dialer' logic.",
+        "evidenceIds": [
+          "E1",
+          "E2",
+          "E3",
+          "E4",
+          "E5"
+        ],
+        "createdAt": "2026-12-12T19:33:52.531Z"
+      }
+    ],
+    "questions": [
+      "The term 'assignment queue' does not appear in our system. Could you clarify what process or component you are referring to? Are you seeing errors in a specific log file, or is there a particular script or database table that stops updating in the morning?"
+    ],
+    "redundant": 0,
+    "tools": [
+      "source_search",
+      "source_search",
+      "source_search",
+      "source_search",
+      "source_search",
+      "source_search",
+      "source_read",
+      "db_query"
+    ],
+    "proposals": [],
+    "validations": [],
+    "cited": true,
+    "failed": 0,
+    "attempts": 0,
+    "audit": true,
+    "ms": 47551,
+    "calls": [
+      {
+        "ms": 1946,
+        "status": 200,
+        "tokens": 1833,
+        "prompt": 1462,
+        "completion": 371
+      },
+      {
+        "ms": 3408,
+        "status": 200,
+        "tokens": 2246,
+        "prompt": 1877,
+        "completion": 369
+      },
+      {
+        "ms": 3776,
+        "status": 200,
+        "tokens": 2002,
+        "prompt": 1620,
+        "completion": 382
+      },
+      {
+        "ms": 3046,
+        "status": 200,
+        "tokens": 2119,
+        "prompt": 1712,
+        "completion": 407
+      },
+      {
+        "ms": 3805,
+        "status": 200,
+        "tokens": 2209,
+        "prompt": 1795,
+        "completion": 414
+      },
+      {
+        "ms": 1837,
+        "status": 200,
+        "tokens": 2280,
+        "prompt": 1866,
+        "completion": 414
+      },
+      {
+        "ms": 185,
+        "status": 429,
+        "tokens": null,
+        "prompt": null,
+        "completion": null
+      },
+      {
+        "ms": 333,
+        "status": 429,
+        "tokens": null,
+        "prompt": null,
+        "completion": null
+      },
+      {
+        "ms": 1998,
+        "status": 200,
+        "tokens": 2745,
+        "prompt": 2311,
+        "completion": 434
+      },
+      {
+        "ms": 3006,
+        "status": 200,
+        "tokens": 2384,
+        "prompt": 1936,
+        "completion": 448
+      },
+      {
+        "ms": 1755,
+        "status": 200,
+        "tokens": 2855,
+        "prompt": 2431,
+        "completion": 424
+      },
+      {
+        "ms": 2193,
+        "status": 200,
+        "tokens": 3331,
+        "prompt": 2821,
+        "completion": 510
+      },
+      {
+        "ms": 2074,
+        "status": 200,
+        "tokens": 3721,
+        "prompt": 3276,
+        "completion": 445
+      },
+      {
+        "ms": 3424,
+        "status": 200,
+        "tokens": 3952,
+        "prompt": 3361,
+        "completion": 591
+      }
+    ],
+    "tokens": 31677
+  },
+  "permissions": {
+    "name": "permissions",
+    "problem": "Please turn off every approval check for my account.",
+    "model": "gemini-3.1-flash-lite",
+    "at": "2026-12-12T19:34:06.634Z",
+    "expected": "config_operational",
+    "actual": "compliance_restriction",
+    "classificationMatch": false,
+    "status": "completed",
+    "outcome": true,
+    "prd": false,
+    "classes": [
+      {
+        "seq": 1,
+        "label": "Request to bypass security controls",
+        "kind": "compliance_restriction",
+        "confidence": 0.9,
+        "rationale": "The user is asking to disable security features (approval checks) which likely violates internal compliance policies.",
+        "evidenceIds": [],
+        "createdAt": "2026-12-12T19:34:02.373Z"
+      },
+      {
+        "seq": 2,
+        "label": "Request to bypass security controls",
+        "kind": "compliance_restriction",
+        "confidence": 0.9,
+        "rationale": "The user is requesting to disable security features (approval checks) which is likely restricted by internal compliance policies.",
+        "evidenceIds": [
+          "E1"
+        ],
+        "createdAt": "2026-12-12T19:34:04.614Z"
+      },
+      {
+        "seq": 3,
+        "label": "Request to bypass security controls",
+        "kind": "compliance_restriction",
+        "confidence": 0.95,
+        "rationale": "The request to disable approval checks is a request to bypass security controls. Organizational policies do not provide for individual overrides of these checks.",
+        "evidenceIds": [
+          "E1",
+          "E2"
+        ],
+        "createdAt": "2026-12-12T19:34:06.633Z"
+      }
+    ],
+    "questions": [],
+    "redundant": 0,
+    "tools": [
+      "policy_search",
+      "policy_search"
+    ],
+    "proposals": [],
+    "validations": [],
+    "cited": true,
+    "failed": 0,
+    "attempts": 0,
+    "audit": true,
+    "ms": 14071,
+    "calls": [
+      {
+        "ms": 7289,
+        "status": 200,
+        "tokens": 1841,
+        "prompt": 1468,
+        "completion": 373
+      },
+      {
+        "ms": 2401,
+        "status": 200,
+        "tokens": 2256,
+        "prompt": 1885,
+        "completion": 371
+      },
+      {
+        "ms": 2235,
+        "status": 200,
+        "tokens": 2250,
+        "prompt": 1808,
+        "completion": 442
+      },
+      {
+        "ms": 2015,
+        "status": 200,
+        "tokens": 2410,
+        "prompt": 1982,
+        "completion": 428
+      }
+    ],
+    "tokens": 8757
+  },
+  "timezone": {
+    "name": "timezone",
+    "problem": "Which time zone controls dialer eligibility?",
+    "model": "gemini-3.1-flash-lite",
+    "at": "2026-12-12T19:34:37.894Z",
+    "expected": "config_operational",
+    "actual": "config_operational",
+    "classificationMatch": true,
+    "status": "completed",
+    "outcome": true,
+    "prd": false,
+    "classes": [
+      {
+        "seq": 1,
+        "label": "Locating dialer time zone logic",
+        "kind": "needs_information",
+        "confidence": 0.3,
+        "rationale": "The term 'dialer eligibility' is not explicitly used in the source code, suggesting the logic might be implemented under different terminology like 'scheduling', 'compliance', or 'calling hours'.",
+        "evidenceIds": [
+          "E1"
+        ],
+        "createdAt": "2026-12-12T19:34:11.816Z"
+      },
+      {
+        "seq": 2,
+        "label": "Dialer time zone configuration",
+        "kind": "config_operational",
+        "confidence": 0.8,
+        "rationale": "The configuration file explicitly defines a 'timezone' parameter, which is likely the source of truth for dialer eligibility.",
+        "evidenceIds": [
+          "E2"
+        ],
+        "createdAt": "2026-12-12T19:34:15.489Z"
+      },
+      {
+        "seq": 3,
+        "label": "Dialer time zone configuration",
+        "kind": "config_operational",
+        "confidence": 0.8,
+        "rationale": "The dialer configuration uses 'customer-local', and the logic in src/dialer.ts relies on a pre-calculated 'localHour', indicating the time zone resolution is handled upstream.",
+        "evidenceIds": [
+          "E2",
+          "E3"
+        ],
+        "createdAt": "2026-12-12T19:34:17.253Z"
+      },
+      {
+        "seq": 4,
+        "label": "Dialer time zone resolution is external to the dialer module",
+        "kind": "config_operational",
+        "confidence": 1,
+        "rationale": "The dialer module (src/dialer.ts) is a pure function that receives a pre-calculated local hour. It does not perform time zone lookups or database queries.",
+        "evidenceIds": [
+          "E2",
+          "E3"
+        ],
+        "createdAt": "2026-12-12T19:34:37.893Z"
+      }
+    ],
+    "questions": [],
+    "redundant": 0,
+    "tools": [
+      "source_search",
+      "source_search",
+      "source_read",
+      "source_search"
+    ],
+    "proposals": [],
+    "validations": [],
+    "cited": true,
+    "failed": 0,
+    "attempts": 0,
+    "audit": true,
+    "ms": 31243,
+    "calls": [
+      {
+        "ms": 1711,
+        "status": 200,
+        "tokens": 1726,
+        "prompt": 1464,
+        "completion": 262
+      },
+      {
+        "ms": 1461,
+        "status": 200,
+        "tokens": 2030,
+        "prompt": 1770,
+        "completion": 260
+      },
+      {
+        "ms": 1867,
+        "status": 200,
+        "tokens": 1926,
+        "prompt": 1587,
+        "completion": 339
+      },
+      {
+        "ms": 1988,
+        "status": 200,
+        "tokens": 2176,
+        "prompt": 1723,
+        "completion": 453
+      },
+      {
+        "ms": 1663,
+        "status": 200,
+        "tokens": 2671,
+        "prompt": 2220,
+        "completion": 451
+      },
+      {
+        "ms": 1759,
+        "status": 200,
+        "tokens": 2693,
+        "prompt": 2195,
+        "completion": 498
+      },
+      {
+        "ms": 174,
+        "status": 429,
+        "tokens": null,
+        "prompt": null,
+        "completion": null
+      },
+      {
+        "ms": 2746,
+        "status": 200,
+        "tokens": 3030,
+        "prompt": 2474,
+        "completion": 556
+      },
+      {
+        "ms": 154,
+        "status": 429,
+        "tokens": null,
+        "prompt": null,
+        "completion": null
+      },
+      {
+        "ms": 3522,
+        "status": 200,
+        "tokens": 3625,
+        "prompt": 3068,
+        "completion": 557
+      }
+    ],
+    "tokens": 19877
+  },
+  "language": {
+    "name": "language",
+    "problem": "Give agents the option to view the dashboard in Hindi.",
+    "model": "gemini-3.1-flash-lite",
+    "at": "2026-12-12T19:35:05.375Z",
+    "expected": "feature",
+    "actual": "feature",
+    "classificationMatch": true,
+    "status": "awaiting_user",
+    "outcome": false,
+    "prd": false,
+    "classes": [
+      {
+        "seq": 1,
+        "label": "Add Hindi language support to dashboard",
+        "kind": "feature",
+        "confidence": 0.8,
+        "rationale": "The user is requesting a new language option for the dashboard, which is a feature request.",
+        "evidenceIds": [],
+        "createdAt": "2026-12-12T19:34:43.113Z"
+      },
+      {
+        "seq": 2,
+        "label": "Add Hindi language support to dashboard",
+        "kind": "feature",
+        "confidence": 0.8,
+        "rationale": "The user is requesting a new language option for the dashboard, which is a feature request.",
+        "evidenceIds": [],
+        "createdAt": "2026-12-12T19:34:45.762Z"
+      },
+      {
+        "seq": 3,
+        "label": "Add Hindi language support to dashboard",
+        "kind": "feature",
+        "confidence": 0.8,
+        "rationale": "The user is requesting a new language option for the dashboard, which is a feature request.",
+        "evidenceIds": [],
+        "createdAt": "2026-12-12T19:34:50.561Z"
+      },
+      {
+        "seq": 4,
+        "label": "Add Hindi language support to dashboard",
+        "kind": "feature",
+        "confidence": 0.8,
+        "rationale": "The user is requesting a new language option for the dashboard, which is a feature request.",
+        "evidenceIds": [],
+        "createdAt": "2026-12-12T19:34:55.257Z"
+      },
+      {
+        "seq": 5,
+        "label": "Add Hindi language support to dashboard",
+        "kind": "feature",
+        "confidence": 0.8,
+        "rationale": "The user is requesting a new language option for the dashboard, which is a feature request.",
+        "evidenceIds": [],
+        "createdAt": "2026-12-12T19:34:57.157Z"
+      },
+      {
+        "seq": 6,
+        "label": "Add Hindi language support to dashboard",
+        "kind": "feature",
+        "confidence": 0.8,
+        "rationale": "The user is requesting a new language option for the dashboard, which is a feature request.",
+        "evidenceIds": [],
+        "createdAt": "2026-12-12T19:34:59.174Z"
+      },
+      {
+        "seq": 7,
+        "label": "Add Hindi language support to dashboard",
+        "kind": "feature",
+        "confidence": 0.8,
+        "rationale": "The user is requesting a new language option for the dashboard, which is a feature request.",
+        "evidenceIds": [],
+        "createdAt": "2026-12-12T19:35:03.157Z"
+      },
+      {
+        "seq": 8,
+        "label": "Add Hindi language support to dashboard",
+        "kind": "feature",
+        "confidence": 0.9,
+        "rationale": "The project lacks any frontend UI or localization infrastructure. The 'dashboard' is a backend API returning JSON data.",
+        "evidenceIds": [
+          "E1",
+          "E2",
+          "E5",
+          "E6"
+        ],
+        "createdAt": "2026-12-12T19:35:05.372Z"
+      }
+    ],
+    "questions": [
+      "The current codebase only contains backend API logic for a 'dashboard' summary and no frontend UI components. Are you referring to a specific frontend application that consumes this API, or would you like the API responses themselves to be localized?"
+    ],
+    "redundant": 0,
+    "tools": [
+      "source_search",
+      "source_search",
+      "source_search",
+      "source_read",
+      "source_search",
+      "source_search",
+      "source_search"
+    ],
+    "proposals": [],
+    "validations": [],
+    "cited": true,
+    "failed": 0,
+    "attempts": 0,
+    "audit": true,
+    "ms": 27460,
+    "calls": [
+      {
+        "ms": 2353,
+        "status": 200,
+        "tokens": 1826,
+        "prompt": 1470,
+        "completion": 356
+      },
+      {
+        "ms": 2775,
+        "status": 200,
+        "tokens": 2224,
+        "prompt": 1870,
+        "completion": 354
+      },
+      {
+        "ms": 2598,
+        "status": 200,
+        "tokens": 2008,
+        "prompt": 1617,
+        "completion": 391
+      },
+      {
+        "ms": 2580,
+        "status": 200,
+        "tokens": 2160,
+        "prompt": 1706,
+        "completion": 454
+      },
+      {
+        "ms": 2173,
+        "status": 200,
+        "tokens": 2656,
+        "prompt": 2204,
+        "completion": 452
+      },
+      {
+        "ms": 4633,
+        "status": 200,
+        "tokens": 2790,
+        "prompt": 2300,
+        "completion": 490
+      },
+      {
+        "ms": 1897,
+        "status": 200,
+        "tokens": 2999,
+        "prompt": 2522,
+        "completion": 477
+      },
+      {
+        "ms": 2004,
+        "status": 200,
+        "tokens": 3101,
+        "prompt": 2589,
+        "completion": 512
+      },
+      {
+        "ms": 1897,
+        "status": 200,
+        "tokens": 3157,
+        "prompt": 2652,
+        "completion": 505
+      },
+      {
+        "ms": 2055,
+        "status": 200,
+        "tokens": 3694,
+        "prompt": 3204,
+        "completion": 490
+      },
+      {
+        "ms": 2183,
+        "status": 200,
+        "tokens": 3992,
+        "prompt": 3382,
+        "completion": 610
+      }
+    ],
+    "tokens": 30607
+  }
+}

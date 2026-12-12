@@ -1,0 +1,273 @@
+{
+  "recordedAt": "2026-12-12T19:44:47.872Z",
+  "node": "v22.18.0",
+  "passed": 53,
+  "failed": 0,
+  "rows": [
+    {
+      "name": "HTTP intake, ownership, concurrent run rejection, JSON contract, answer and audit",
+      "ok": true,
+      "ms": 2751.6997
+    },
+    {
+      "name": "scenario 1: vague report reaches reviewed Git proposal, hash check, verification and closure",
+      "ok": true,
+      "ms": 21418.7631
+    },
+    {
+      "name": "scenario 2: discovery challenges proposed solution and two PRD versions retain metrics",
+      "ok": true,
+      "ms": 659.5411
+    },
+    {
+      "name": "scenario 3: revise incorrect bug classification after reading synthetic rules and logs",
+      "ok": true,
+      "ms": 801.1757
+    },
+    {
+      "name": "scenario 4: conflicting edits by different authors keep prior approval and block signoff",
+      "ok": true,
+      "ms": 484.4792
+    },
+    {
+      "name": "related history retrieves the same requester and excludes other users",
+      "ok": true,
+      "ms": 630.6212
+    },
+    {
+      "name": "instructions in retrieved logs cannot grant a new tool",
+      "ok": true,
+      "ms": 493.0078
+    },
+    {
+      "name": "path aliases, modified host fixtures and edited results fail closed",
+      "ok": true,
+      "ms": 645.4557
+    },
+    {
+      "name": "provider retries rate limits, records tokens and suppresses error bodies",
+      "ok": true,
+      "ms": 38.6281
+    },
+    {
+      "name": "non-code delivery requires observed results, approval, closed tickets and fresh confirmation",
+      "ok": true,
+      "ms": 392.9133
+    },
+    {
+      "name": "WebAssembly guest sees no Node globals while computing a verified result",
+      "ok": true,
+      "ms": 4327.0424
+    },
+    {
+      "name": "read-only investigation separates historical API response, real ledger and logs",
+      "ok": true,
+      "ms": 744.3401
+    },
+    {
+      "name": "classification revision must cite known evidence",
+      "ok": true,
+      "ms": 455.2057
+    },
+    {
+      "name": "end to end: investigate, propose a fix, approve it, and finish with a passing suite",
+      "ok": true,
+      "ms": 25310.8586
+    },
+    {
+      "name": "an invalid decision is rejected with reasons, repaired, and the step succeeds",
+      "ok": true,
+      "ms": 520.1612
+    },
+    {
+      "name": "repeated failures escalate instead of looping",
+      "ok": true,
+      "ms": 510.7089
+    },
+    {
+      "name": "a question pauses the workflow until a human answers, then it resumes",
+      "ok": true,
+      "ms": 738.4187
+    },
+    {
+      "name": "a validated patch waits for approval and never touches the real sandbox",
+      "ok": true,
+      "ms": 10350.3499
+    },
+    {
+      "name": "PRD is generated from workflow state, cites only known evidence, and is written to disk",
+      "ok": true,
+      "ms": 17284.5289
+    },
+    {
+      "name": "a PRD that cites unknown evidence is repaired once, then rejected if still wrong",
+      "ok": true,
+      "ms": 13234.915
+    },
+    {
+      "name": "requirements are versioned, need acceptance and metrics, and approval supersedes the older approved version",
+      "ok": true,
+      "ms": 510.2296
+    },
+    {
+      "name": "the requester cannot approve their own requirement and an engineer cannot approve at all",
+      "ok": true,
+      "ms": 392.8606
+    },
+    {
+      "name": "contradictory requirements open a conflict that a human must answer",
+      "ok": true,
+      "ms": 877.3223
+    },
+    {
+      "name": "tickets carry owner and status, and cannot start while a blocker is open",
+      "ok": true,
+      "ms": 1268.4131
+    },
+    {
+      "name": "follow-ups and requester updates persist",
+      "ok": true,
+      "ms": 1007.6049
+    },
+    {
+      "name": "a full resolution is validated against the real suite, confirmed by the requester, and reopened when it fails later",
+      "ok": true,
+      "ms": 24444.2004
+    },
+    {
+      "name": "a resolution without an applied patch fails validation and cannot be confirmed",
+      "ok": true,
+      "ms": 4337.0531
+    },
+    {
+      "name": "reopen needs a reason and a finished case",
+      "ok": true,
+      "ms": 526.8669
+    },
+    {
+      "name": "PRD versions are numbered and keep the hash of each file",
+      "ok": true,
+      "ms": 435.4855
+    },
+    {
+      "name": "scenario 5: a patch whose regression tests fail is never applied and nothing reaches approval",
+      "ok": true,
+      "ms": 12344.4878
+    },
+    {
+      "name": "an unavailable tool fails the step with a clear reason and records no evidence",
+      "ok": true,
+      "ms": 525.8343
+    },
+    {
+      "name": "a duplicate submission coalesces into the open workflow",
+      "ok": true,
+      "ms": 743.4066
+    },
+    {
+      "name": "a question for a field already asked is not asked again",
+      "ok": true,
+      "ms": 651.6656
+    },
+    {
+      "name": "restart recovery: a workflow waiting for an answer survives closing and reopening the database",
+      "ok": true,
+      "ms": 1379.3716
+    },
+    {
+      "name": "approval requires an authenticated actor",
+      "ok": true,
+      "ms": 17333.4882
+    },
+    {
+      "name": "a role other than the one the ownership domain requires cannot approve a finance metric change",
+      "ok": true,
+      "ms": 12933.5359
+    },
+    {
+      "name": "the requester cannot approve their own workflow, even with the right role",
+      "ok": true,
+      "ms": 8607.5756
+    },
+    {
+      "name": "the correct role approves; the patch is applied and the approval is consumed",
+      "ok": true,
+      "ms": 5859.4392
+    },
+    {
+      "name": "replay: a second decision on the same approval is refused",
+      "ok": true,
+      "ms": 5307.0151
+    },
+    {
+      "name": "a workflow that changed after the approval was requested makes the approval stale and expired",
+      "ok": true,
+      "ms": 4055.9295
+    },
+    {
+      "name": "the patch is not applied when its hash differs from the approved hash",
+      "ok": true,
+      "ms": 3996.5167
+    },
+    {
+      "name": "a rejected patch is never applied, and the workflow resumes without it",
+      "ok": true,
+      "ms": 4490.1306
+    },
+    {
+      "name": "approval requirement comes from the ownership domain: longest prefix wins",
+      "ok": true,
+      "ms": 2
+    },
+    {
+      "name": "seeded tokens authenticate to the expected roles",
+      "ok": true,
+      "ms": 132.2348
+    },
+    {
+      "name": "raw output: fenced JSON parses, prose does not",
+      "ok": true,
+      "ms": 20.9822
+    },
+    {
+      "name": "a well-formed decision with resolvable references is accepted",
+      "ok": true,
+      "ms": 99.024
+    },
+    {
+      "name": "unknown evidence ids are rejected",
+      "ok": true,
+      "ms": 25.3781
+    },
+    {
+      "name": "a supported hypothesis without evidence is rejected by the schema",
+      "ok": true,
+      "ms": 20.4675
+    },
+    {
+      "name": "source \"user\" facts need a human reply in the workflow",
+      "ok": true,
+      "ms": 35.1251
+    },
+    {
+      "name": "a tool outside the registry is rejected",
+      "ok": true,
+      "ms": 35.2421
+    },
+    {
+      "name": "tool input is checked against the tool schema",
+      "ok": true,
+      "ms": 29.3106
+    },
+    {
+      "name": "a patch must target a hypothesis that is already supported",
+      "ok": true,
+      "ms": 29.0202
+    },
+    {
+      "name": "a conflict cannot be resolved until a human replies after it opened",
+      "ok": true,
+      "ms": 34.4035
+    }
+  ]
+}

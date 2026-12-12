@@ -1,0 +1,18 @@
+services:
+  resolveos:
+    build: .
+    env_file: .env
+    environment:
+      HOST: 0.0.0.0
+      PORT: 4310
+      RESOLVEOS_RUNNER: wasm
+    ports:
+      - "127.0.0.1:4310:4310"
+    volumes:
+      - engine:/app/data
+      - dashboard:/app/sandbox/collection-dashboard
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+volumes:
+  engine:
+  dashboard:

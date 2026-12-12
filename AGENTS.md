@@ -7,7 +7,7 @@ ResolveOS: an agent that takes an ambiguous support or product problem, investig
 dashboard sandbox (DB, logs, API fixtures, policies, source, tests), proposes a validated patch,
 waits for a verified human approval, and tracks the product side (requirements, tickets, follow-ups,
 resolution validation, reopen, PRD). TypeScript on Node 26 (native type stripping), SQLite via `node:sqlite`,
-zod for schemas. CLI is the only interface.
+zod for schemas. CLI and authenticated HTTP share the engine. See README.md for safe execution.
 
 ## Read first
 1. `HANDOFF.md`: current state and open items.
@@ -19,11 +19,11 @@ zod for schemas. CLI is the only interface.
 ```
 npm install
 npm run typecheck          # tsc --noEmit
-npm test                   # 40 deterministic tests, scripted model, no key needed
+npm test                   # 53 deterministic tests, scripted model, no key needed
 npm run seed               # seed the sandbox DB (400 transactions)
 npm run cli -- audit       # verify audit chain; creates data/demo-tokens.json on first run
-npm run eval:live          # real model; needs LLM_API_KEY (and LLM_MODEL). Not run in this build.
-cd sandbox/collection-dashboard && node --test test/*.test.ts   # sandbox suite (3 fail until the seeded defect is fixed)
+npm run eval:live          # real model; needs LLM_API_KEY (and LLM_MODEL). See evaluation/LIVE.md.
+cd sandbox/collection-dashboard && node --test test/*.test.ts  # pristine checkout only   # sandbox suite (3 fail until the seeded defect is fixed)
 ```
 
 ## Rules for changes

@@ -1,3 +1,4 @@
+import {tokenize} from '../memory/org-memory.ts';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { AppConfig } from '../config.ts';
@@ -16,6 +17,7 @@ Return ONE JSON object with exactly these keys:
  "requirements": [{"id": "R1", "statement": string, "priority": "must"|"should"|"could", "evidenceIds": string[]}],
  "acceptanceCriteria": string[], "openQuestions": string[], "metrics": string[], "alternatives": string[], "dependencies": string[], "risks": string[]}
 Rules: requirement ids are R1, R2, ... evidenceIds may only use ids listed under Evidence.
+Use U<seq> for stakeholder statements shown under Human messages. Do not cite negative or unrelated search results for positive claims. Include the literal field, phrase or subject from the source.
 Open conflicts and unanswered questions go under openQuestions, not into requirements.
 No markdown fences. JSON only.`;
 
@@ -37,6 +39,7 @@ export function prdContext(workflowId: string, store: WorkflowStore): string {
   const classification = store.listClassifications(workflowId).at(-1);
   return [
     'Requirement history: '+JSON.stringify(store.db.prepare('SELECT * FROM requirements WHERE workflow_id=? ORDER BY rowid DESC LIMIT 24').all(workflowId)),
+    'Human messages as evidence: '+JSON.stringify(store.listMessages(workflowId,100).filter(m=>m.role==='user').map(m=>['U'+m.seq,m.content])).slice(-10000),
     'Conversation: '+ JSON.stringify(store.listMessages(workflowId,20)).slice(-12000),
     `# Problem\n${wf.problem}`,
     `# Classification\n${classification ? `${classification.label}: ${classification.rationale}` : 'none'}`,
@@ -80,7 +83,9 @@ export async function generatePrd(
   deps: { llm: LLMProvider; store: WorkflowStore; config: AppConfig; maxAttempts?: number },
 ): Promise<PrdResult> {
   const { llm, store, config } = deps;
-  const knownEvidence = store.evidenceIdsPresent(workflowId);
+  const sources=new Map(store.listEvidence(workflowId).map(e=>[e.id,e.content]));
+  for(const m of store.listMessages(workflowId,100))if(m.role==='user')sources.set('U'+m.seq,m.content);
+  const knownEvidence = new Set(sources.keys());
   const messages: { role: 'system' | 'user' | 'assistant'; content: string }[] = [
     { role: 'system', content: PRD_INSTRUCTIONS },
     { role: 'user', content: prdContext(workflowId, store) },
@@ -102,6 +107,14 @@ export async function generatePrd(
         errors = checked.error.issues.map((i) => `${i.path.join('.') || 'root'}: ${i.message}`);
       } else {
         const bad = checked.data.requirements.flatMap((r) => r.evidenceIds.filter((id) => !knownEvidence.has(id)).map((id) => `${r.id} cites unknown evidence ${id}`));
+        const kind=store.listClassifications(workflowId).at(-1)?.kind;
+        if((kind==='feature'||kind==='enhancement') && (!checked.data.metrics.length || !checked.data.alternatives.length))
+          bad.push('Product requirements need measurable success metrics and alternatives');
+        for(const r of checked.data.requirements)for(const id of r.evidenceIds){
+          const source=sources.get(id);
+          if(source && !tokenize(r.statement).some(t=>t.length>=4 && tokenize(source).includes(t)))
+            bad.push(r.id+' has no specific term in common with '+id+'. Cite the relevant human statement or omit this citation.');
+        }
         if (bad.length === 0) {
           const dir = path.join(config.outputDir, workflowId, crypto.randomUUID());
           mkdirSync(dir, { recursive: true });

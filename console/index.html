@@ -1,19 +1,59 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ResolveOS | Operations</title><link rel="stylesheet" href="/console.css"><script src="/console.js" defer></script></head>
-<body>
-<header><strong><i></i>ResolveOS</strong><span>Operations</span><div id="identity"></div></header>
-<main>
-<form id="login"><small>SECURE WORKSPACE</small><h1>Open your case queue</h1><p>Use the token for your demo role. It stays in this tab until you sign out or reload.</p><input type="password" autocomplete="off" placeholder="Demo access token" aria-label="Access token" required><button>Sign in</button></form>
-<div role="alert" id="error"></div>
-<div id="desk" hidden>
-<aside>
-<form id="intake"><label for="problem">New case</label>
-<textarea id="problem" required maxlength="4000" placeholder="Describe a problem or an outcome..."></textarea><button>Start investigation</button></form>
-<div id="counts"></div><section id="cases"></section>
-<button class="link" id="eval">Evaluations</button>
-<button class="link" id="chain">Audit integrity</button>
-<form id="search"><input required minlength="2" aria-label="Policy search" placeholder="Search policies"><button>Find</button></form>
-</aside>
-<article><div id="title"></div><nav></nav><div id="content"></div></article>
-</div></main></body></html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>ResolveOS | Operations</title>
+    <link rel="stylesheet" href="/console.css" />
+    <script src="/console.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <strong><i></i>ResolveOS</strong><span>Operations</span>
+      <div id="identity"></div>
+    </header>
+    <main>
+      <form id="login">
+        <small>SECURE WORKSPACE</small>
+        <h1>Open your case queue</h1>
+        <p>Use the token for your demo role. It stays in this tab until you sign out or reload.</p>
+        <input
+          type="password"
+          autocomplete="off"
+          placeholder="Demo access token"
+          aria-label="Access token"
+          required
+        /><button>Sign in</button>
+      </form>
+      <div role="alert" id="error"></div>
+      <div id="desk" hidden>
+        <aside>
+          <form id="intake">
+            <label for="problem">New case</label>
+            <textarea
+              id="problem"
+              required
+              maxlength="4000"
+              placeholder="Describe a problem or an outcome..."
+            ></textarea
+            ><button>Start investigation</button>
+          </form>
+          <div id="counts"></div>
+          <section id="cases"></section>
+          <button class="link" id="eval">Evaluations</button>
+          <button class="link" id="chain">Audit integrity</button>
+          <form id="search">
+            <input required minlength="2" aria-label="Policy search" placeholder="Search policies" /><button>
+              Find
+            </button>
+          </form>
+        </aside>
+        <article>
+          <div id="title"></div>
+          <nav></nav>
+          <div id="content"></div>
+        </article>
+      </div>
+    </main>
+  </body>
+</html>

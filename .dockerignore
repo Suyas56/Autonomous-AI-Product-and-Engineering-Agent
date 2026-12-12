@@ -1,0 +1,11 @@
+*
+!package*.json
+!src/
+!console/
+!sandbox/
+!knowledge/
+!evaluation/
+**/.env*
+**/.git
+**/data
+**/node_modules

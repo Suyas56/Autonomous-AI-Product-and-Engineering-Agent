@@ -22,3 +22,12 @@ Each entry: decision, reason, consequence.
 18. **Scripted-model and live tests are separate.** `tests/` never calls a model; `evaluation/live.eval.ts` runs only with `LLM_API_KEY`. Consequence: the test count says nothing about model behaviour.
 19. **Multiple org-memory sources.** The index accepts a list of directories so sandbox policies are searchable alongside `knowledge/policies`. Consequence: `INSERT OR REPLACE` keeps re-indexing idempotent.
 20. **Text readable extensions include `.log` and `.txt`.** Consequence: the app log is inspectable by `source_read`.
+
+## Release decisions superseding the original CLI-only build
+
+21. Keep Node HTTP, SQLite and polling. The browser shares the engine rules. A second framework, queue and websocket service add deployment costs without a requirement for multiple workers.
+22. The host lacked Docker and WSL. Instead of executing generated JavaScript in Node or silently skipping validation, evaluate a narrowly supported pure module in QuickJS WebAssembly and pin all trusted fixtures. Broader source changes require explicit Docker mode. A restricted VM does not prove business correctness.
+23. Local Git repositories contain only the target and two commits. This avoids checkout changes and accidental publication. There is no configured GitHub integration or remote PR.
+24. Failed live runs exposed incomplete fixes and missed conflicts. Include failing fixture context and prior edits. Accept a structured pair of stakeholder positions with a clarification action. Preserve previous versions and reject stale approvals.
+25. Separate exact class matches from mechanical outcomes and human citation review. A live conflict can have the wrong label and still pause safely. Keep earlier experiments and HTTP 429 records.
+26. Preserve original evidence and human message sequence numbers. Weak PRD term overlap catches some irrelevant references, while human review remains necessary. Template-first discovery avoids committing to AI without demonstrated user value.

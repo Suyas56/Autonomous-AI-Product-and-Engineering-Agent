@@ -68,7 +68,10 @@ export class Orchestrator {
    * into that workflow instead of creating a second one.
    */
   submit(problem: string, actor: Actor | null = null): { workflow: Workflow; duplicate: boolean } {
-    const existing = this.store.findByFingerprint(requestFingerprint(problem));
+    const fingerprint=requestFingerprint(problem);
+    const existing = actor?.role==='requester'
+      ? this.store.listWorkflows().find(w=>w.requestedBy===actor.id && w.fingerprint===fingerprint && w.status!=='completed')
+      : this.store.findByFingerprint(fingerprint);
     if (existing && (existing.requestedBy === (actor?.id ?? null) || (actor && actor.role !== 'requester'))) {
       this.audit.append(existing.id, 'workflow.duplicate_submitted', { requestedBy: actor?.id ?? null });
       return { workflow: existing, duplicate: true };
@@ -148,6 +151,9 @@ export class Orchestrator {
     const patch = this.store.getPatch(workflowId, approval.patchId);
     const original = readFileSync(patchTarget(config.sandboxRoot,patch.targetFile),'utf8');
     const proposed = applyEdits(original, patch.edits);
+    const request=this.audit.list(workflowId).find(e=>e.type==='patch.proposed' && e.payload.patchId===patch.id);
+    if(request?.payload.targetFile!==patch.targetFile || patch.status!=='validated')
+      this.denyDecision(workflowId,approvalId,actor!,'hash_mismatch','Patch path or validation state changed');
     if (ownershipFor(patch.targetFile,loadGovernance(config.sandboxRoot)).requiredRole !== actor!.role ||
         this.store.listConflicts(workflowId,true).length || sha256(original) !== patch.baseSha256)
       this.denyDecision(workflowId,approvalId,actor!,'stale','Ownership, target or conflicts changed');

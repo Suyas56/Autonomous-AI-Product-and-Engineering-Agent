@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { randomUUID, createHash } from 'node:crypto';
 import { trusted } from './trusted.ts';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 export interface TestRunResult {
@@ -13,7 +13,6 @@ export interface TestRunResult {
   output: string;
 }
 
-
 function stage(root: string, dir: string, docker: boolean) {
   for (const [file, digest] of Object.entries(trusted)) {
     const bytes = readFileSync(path.join(root, file));
@@ -24,12 +23,25 @@ function stage(root: string, dir: string, docker: boolean) {
   }
   const source = readFileSync(path.join(root, 'src/aggregate.ts'));
   writeFileSync(path.join(dir, docker ? 'src/aggregate.ts' : 'guest.txt'), source);
-  if (!docker) writeFileSync(path.join(dir, 'src/aggregate.ts'), readFileSync(path.join(import.meta.dirname, 'aggregate-bridge.ts')));
+  if (!docker)
+    writeFileSync(
+      path.join(dir, 'src/aggregate.ts'),
+      readFileSync(path.join(import.meta.dirname, 'aggregate-bridge.ts')),
+    );
 }
 /** Regression files the sandbox suite runs. Keep in sync with the sandbox's test/ directory. */
-export const SUITE_FILES = ['test/aggregate.test.ts', 'test/db-regression.test.ts', 'test/injection.test.ts', 'test/dialer.test.ts'];
+export const SUITE_FILES = [
+  'test/aggregate.test.ts',
+  'test/db-regression.test.ts',
+  'test/injection.test.ts',
+  'test/dialer.test.ts',
+];
 
-export function runTestSuite(cwd: string, timeoutMs = 120_000, extraEnv: Record<string, string> = {}): Promise<TestRunResult> {
+export function runTestSuite(
+  cwd: string,
+  timeoutMs = 120_000,
+  extraEnv: Record<string, string> = {},
+): Promise<TestRunResult> {
   if (!existsSync(path.join(cwd, 'test'))) {
     return Promise.reject(new Error(`no test directory under ${cwd}`));
   }
@@ -38,23 +50,68 @@ export function runTestSuite(cwd: string, timeoutMs = 120_000, extraEnv: Record<
   const dir = mkdtempSync(path.resolve(import.meta.dirname, '../../.suite-'));
   const name = 'resolve-' + randomUUID();
   const inject = extraEnv.COLLECTION_INJECT_FAILURE === '1';
-  const env = { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, TEMP: dir, TMP: dir, TMPDIR: dir,
-    COLLECTION_INJECT_FAILURE: inject ? '1' : '0' };
+  const env = {
+    PATH: process.env.PATH,
+    SystemRoot: process.env.SystemRoot,
+    TEMP: dir,
+    TMP: dir,
+    TMPDIR: dir,
+    COLLECTION_INJECT_FAILURE: inject ? '1' : '0',
+  };
   try {
-    if (!docker && process.env.RESOLVEOS_RUNNER && process.env.RESOLVEOS_RUNNER !== 'wasm') throw new Error('Unknown runner');
+    if (!docker && process.env.RESOLVEOS_RUNNER && process.env.RESOLVEOS_RUNNER !== 'wasm')
+      throw new Error('Unknown runner');
     stage(cwd, dir, docker);
+    if (docker && process.platform !== 'win32') chmodSync(dir, 0o755);
   } catch (e) {
     rmSync(dir, { recursive: true, force: true });
-    return Promise.resolve({ok:false, passed:0, failed:0, exitCode:null, timedOut:false, output:'Isolation refused: ' + (e as Error).message});
+    return Promise.resolve({
+      ok: false,
+      passed: 0,
+      failed: 0,
+      exitCode: null,
+      timedOut: false,
+      output: 'Isolation refused: ' + (e as Error).message,
+    });
   }
   const suite = ['--test', '--test-reporter=tap', ...SUITE_FILES];
-  const args = docker ? ['run','--pull=never','--rm','--name',name,'--network=none','--read-only','--user=65534:65534',
-    '--cap-drop=ALL','--security-opt=no-new-privileges','--cpus=1','--memory=256m','--pids-limit=64',
-    '--tmpfs=/tmp:rw,noexec,nosuid,size=32m','--mount','type=bind,source='+dir+',target=/app,readonly',
-    '-w','/app','-e','COLLECTION_INJECT_FAILURE','node:22.18.0-bookworm-slim','node', ...suite] : suite;
+  const args = docker
+    ? [
+        'run',
+        '--pull=never',
+        '--rm',
+        '--name',
+        name,
+        '--network=none',
+        '--read-only',
+        '--user=65534:65534',
+        '--cap-drop=ALL',
+        '--security-opt=no-new-privileges',
+        '--cpus=1',
+        '--memory=256m',
+        '--pids-limit=64',
+        '--tmpfs=/tmp:rw,noexec,nosuid,size=32m',
+        '--mount',
+        'type=bind,source=' + dir + ',target=/app,readonly',
+        '-w',
+        '/app',
+        '-e',
+        'COLLECTION_INJECT_FAILURE',
+        'node:22.18.0-bookworm-slim',
+        'node',
+        ...suite,
+      ]
+    : suite;
   return new Promise<TestRunResult>((resolve) => {
-    execFile(docker ? 'docker' : process.execPath, args, {
-        cwd: dir, timeout: Math.min(timeoutMs, 30000), maxBuffer: 1024 * 1024, env, windowsHide:true,
+    execFile(
+      docker ? 'docker' : process.execPath,
+      args,
+      {
+        cwd: dir,
+        timeout: Math.min(timeoutMs, 30000),
+        maxBuffer: 1024 * 1024,
+        env,
+        windowsHide: true,
       },
       (error, stdout, stderr) => {
         const output = `${stdout}${stderr}`;
@@ -76,7 +133,10 @@ export function runTestSuite(cwd: string, timeoutMs = 120_000, extraEnv: Record<
       },
     );
   }).finally(async () => {
-    if (docker) await new Promise<void>(done => execFile('docker', ['rm','-f',name], { env, timeout:5000, windowsHide:true }, () => done()));
-    rmSync(dir, {recursive:true, force:true, maxRetries:3});
+    if (docker)
+      await new Promise<void>((done) =>
+        execFile('docker', ['rm', '-f', name], { env, timeout: 5000, windowsHide: true }, () => done()),
+      );
+    rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
   });
 }

@@ -1,0 +1,503 @@
+{
+  "repair": {
+    "name": "repair",
+    "problem": "The collection dashboard is showing incorrect numbers.",
+    "model": "gemini-3.1-flash-lite",
+    "at": "2026-12-12T19:24:05.883Z",
+    "expected": "bug",
+    "actual": "bug",
+    "classificationMatch": true,
+    "status": "escalated",
+    "outcome": false,
+    "prd": false,
+    "classes": [
+      {
+        "seq": 1,
+        "label": "Dashboard calculation mismatch",
+        "kind": "bug",
+        "confidence": 0.8,
+        "rationale": "Logs and fixtures confirm a consistent mismatch between ledger and dashboard totals.",
+        "evidenceIds": [
+          "E1"
+        ],
+        "createdAt": "2026-12-12T19:23:55.157Z"
+      },
+      {
+        "seq": 2,
+        "label": "Dashboard calculation logic uses incorrect fields and ignores reversal status",
+        "kind": "bug",
+        "confidence": 1,
+        "rationale": "The source code contains an explicit comment acknowledging the defect, and the logic in lines 33-34 confirms it uses amount_due_cents instead of amount_paid_cents.",
+        "evidenceIds": [
+          "E1",
+          "E2"
+        ],
+        "createdAt": "2026-12-12T19:23:57.395Z"
+      },
+      {
+        "seq": 3,
+        "label": "Dashboard calculation logic uses incorrect fields and ignores reversal status",
+        "kind": "bug",
+        "confidence": 1,
+        "rationale": "The source code contains an explicit comment acknowledging the defect, and the logic in lines 33-34 confirms it uses amount_due_cents instead of amount_paid_cents and ignores the reversed status.",
+        "evidenceIds": [
+          "E2"
+        ],
+        "createdAt": "2026-12-12T19:23:59.799Z"
+      },
+      {
+        "seq": 4,
+        "label": "Dashboard calculation logic uses incorrect fields and ignores reversal status",
+        "kind": "bug",
+        "confidence": 1,
+        "rationale": "The source code contains an explicit comment acknowledging the defect, and the logic in lines 33-34 confirms it uses amount_due_cents instead of amount_paid_cents and ignores the reversed status.",
+        "evidenceIds": [
+          "E2"
+        ],
+        "createdAt": "2026-12-12T19:24:05.878Z"
+      }
+    ],
+    "questions": [],
+    "redundant": 0,
+    "tools": [
+      "source_search",
+      "source_read"
+    ],
+    "cited": true,
+    "failed": 2,
+    "attempts": 2,
+    "audit": true,
+    "reason": "3 consecutive failures; last: patch attempt budget exhausted (2)",
+    "ms": 22917,
+    "calls": [
+      {
+        "ms": 7889,
+        "status": 200,
+        "tokens": 1566,
+        "prompt": 1275,
+        "completion": 291
+      },
+      {
+        "ms": 2318,
+        "status": 200,
+        "tokens": 1899,
+        "prompt": 1610,
+        "completion": 289
+      },
+      {
+        "ms": 1834,
+        "status": 200,
+        "tokens": 2266,
+        "prompt": 1875,
+        "completion": 391
+      },
+      {
+        "ms": 2229,
+        "status": 200,
+        "tokens": 3201,
+        "prompt": 2535,
+        "completion": 666
+      },
+      {
+        "ms": 2391,
+        "status": 200,
+        "tokens": 3286,
+        "prompt": 2664,
+        "completion": 622
+      },
+      {
+        "ms": 4473,
+        "status": 200,
+        "tokens": 4737,
+        "prompt": 4145,
+        "completion": 592
+      }
+    ],
+    "tokens": 16955
+  },
+  "discovery": {
+    "name": "discovery",
+    "problem": "We need AI to improve agent productivity.",
+    "model": "gemini-3.1-flash-lite",
+    "at": "2026-12-12T19:24:30.181Z",
+    "expected": "feature",
+    "actual": "feature",
+    "classificationMatch": true,
+    "status": "awaiting_user",
+    "outcome": false,
+    "prd": false,
+    "classes": [
+      {
+        "seq": 1,
+        "label": "AI-driven agent productivity enhancement",
+        "kind": "feature",
+        "confidence": 0.5,
+        "rationale": "The request is a general product improvement goal. It requires scoping and definition of success metrics.",
+        "evidenceIds": [],
+        "createdAt": "2026-12-12T19:24:09.879Z"
+      },
+      {
+        "seq": 2,
+        "label": "AI-driven call note automation",
+        "kind": "feature",
+        "confidence": 0.7,
+        "rationale": "The user has a clear productivity goal (reducing note time from 8 to 5 minutes) and specific success metrics (error rate < 2%).",
+        "evidenceIds": [],
+        "createdAt": "2026-12-12T19:24:19.340Z"
+      },
+      {
+        "seq": 3,
+        "label": "AI-driven call note automation",
+        "kind": "feature",
+        "confidence": 0.7,
+        "rationale": "The user wants to reduce manual note-taking time from 8 to 5 minutes using AI, with a strict error rate constraint.",
+        "evidenceIds": [],
+        "createdAt": "2026-12-12T19:24:23.192Z"
+      },
+      {
+        "seq": 4,
+        "label": "AI-driven call note automation",
+        "kind": "feature",
+        "confidence": 0.7,
+        "rationale": "The user wants to implement AI to reduce manual note-taking time from 8 to 5 minutes with a strict error rate constraint.",
+        "evidenceIds": [],
+        "createdAt": "2026-12-12T19:24:30.178Z"
+      }
+    ],
+    "questions": [
+      "To help me propose the right AI solution, could you describe the most time-consuming tasks your agents currently face?",
+      "How do you define 'productivity' in your team? Are there specific KPIs (e.g., average handle time, resolution rate) you are looking to improve?",
+      "I searched the codebase and found no references to 'notes'. Could you clarify where agents currently record these notes? Are they stored in a separate system, a different database, or perhaps a physical/external tool?"
+    ],
+    "redundant": 0,
+    "tools": [
+      "db_query",
+      "source_search",
+      "source_search"
+    ],
+    "cited": false,
+    "failed": 0,
+    "attempts": 0,
+    "audit": true,
+    "ms": 24244,
+    "calls": [
+      {
+        "ms": 3821,
+        "status": 200,
+        "tokens": 1781,
+        "prompt": 1275,
+        "completion": 506
+      },
+      {
+        "ms": 2295,
+        "status": 200,
+        "tokens": 2051,
+        "prompt": 1489,
+        "completion": 562
+      },
+      {
+        "ms": 2912,
+        "status": 200,
+        "tokens": 2691,
+        "prompt": 2101,
+        "completion": 590
+      },
+      {
+        "ms": 2006,
+        "status": 200,
+        "tokens": 3224,
+        "prompt": 2722,
+        "completion": 502
+      },
+      {
+        "ms": 2216,
+        "status": 200,
+        "tokens": 2884,
+        "prompt": 2252,
+        "completion": 632
+      },
+      {
+        "ms": 3794,
+        "status": 200,
+        "tokens": 3038,
+        "prompt": 2410,
+        "completion": 628
+      },
+      {
+        "ms": 6921,
+        "status": 200,
+        "tokens": 4205,
+        "prompt": 3485,
+        "completion": 720
+      }
+    ],
+    "tokens": 19874
+  },
+  "policy": {
+    "name": "policy",
+    "problem": "The system is not allowing agents to call customers after 7 PM. Please fix this.",
+    "model": "gemini-3.1-flash-lite",
+    "at": "2026-12-12T19:25:16.266Z",
+    "expected": "compliance_restriction",
+    "actual": "compliance_restriction",
+    "classificationMatch": true,
+    "status": "awaiting_user",
+    "outcome": false,
+    "prd": false,
+    "classes": [
+      {
+        "seq": 1,
+        "label": "Policy-enforced calling window",
+        "kind": "compliance_restriction",
+        "confidence": 0.9,
+        "rationale": "The restriction is explicitly stated in the organizational policy document 'policies/calling-hours.md' and enforced by the system.",
+        "evidenceIds": [
+          "E1"
+        ],
+        "createdAt": "2026-12-12T19:25:16.263Z"
+      }
+    ],
+    "questions": [
+      "The 7 PM calling restriction is documented in our internal policy (policies/calling-hours.md). Are you authorized to change this compliance policy, or should I escalate this request to the compliance team?"
+    ],
+    "redundant": 0,
+    "tools": [
+      "source_search"
+    ],
+    "cited": true,
+    "failed": 0,
+    "attempts": 0,
+    "audit": true,
+    "ms": 46055,
+    "calls": [
+      {
+        "ms": 2241,
+        "status": 200,
+        "tokens": 1606,
+        "prompt": 1295,
+        "completion": 311
+      },
+      {
+        "ms": 38759,
+        "status": 200,
+        "tokens": 1959,
+        "prompt": 1650,
+        "completion": 309
+      },
+      {
+        "ms": 4886,
+        "status": 200,
+        "tokens": 2354,
+        "prompt": 1796,
+        "completion": 558
+      }
+    ],
+    "tokens": 5919
+  },
+  "conflict": {
+    "name": "conflict",
+    "problem": "Finance requires immediate CSV downloads. Compliance insists on supervisor approval for every CSV download.",
+    "model": "gemini-3.1-flash-lite",
+    "at": "2026-12-12T19:25:37.550Z",
+    "expected": "feature",
+    "actual": "feature",
+    "classificationMatch": true,
+    "status": "awaiting_user",
+    "outcome": false,
+    "prd": false,
+    "classes": [
+      {
+        "seq": 1,
+        "label": "Conflict between Finance and Compliance requirements",
+        "kind": "compliance_restriction",
+        "confidence": 0.8,
+        "rationale": "The request involves a direct conflict between operational efficiency (Finance) and regulatory/internal policy (Compliance).",
+        "evidenceIds": [],
+        "createdAt": "2026-12-12T19:25:24.900Z"
+      },
+      {
+        "seq": 2,
+        "label": "Conflict between Finance and Compliance requirements",
+        "kind": "compliance_restriction",
+        "confidence": 0.8,
+        "rationale": "Finance requires immediate access while Compliance mandates a gatekeeper (supervisor approval). This is a policy conflict requiring a technical workflow change.",
+        "evidenceIds": [],
+        "createdAt": "2026-12-12T19:25:35.153Z"
+      },
+      {
+        "seq": 3,
+        "label": "Missing CSV download functionality",
+        "kind": "feature",
+        "confidence": 0.9,
+        "rationale": "The codebase lacks any implementation for CSV generation or download, confirming this is a feature request rather than a bug fix.",
+        "evidenceIds": [
+          "E1",
+          "E2"
+        ],
+        "createdAt": "2026-12-12T19:25:37.543Z"
+      }
+    ],
+    "questions": [
+      "I found no CSV download code in the repository. Is there an existing external service or API endpoint that handles these downloads, or should I design a new implementation from scratch?"
+    ],
+    "redundant": 0,
+    "tools": [
+      "source_search",
+      "source_search"
+    ],
+    "cited": true,
+    "failed": 0,
+    "attempts": 0,
+    "audit": true,
+    "ms": 21261,
+    "calls": [
+      {
+        "ms": 6491,
+        "status": 200,
+        "tokens": 1736,
+        "prompt": 1291,
+        "completion": 445
+      },
+      {
+        "ms": 2009,
+        "status": 200,
+        "tokens": 2223,
+        "prompt": 1780,
+        "completion": 443
+      },
+      {
+        "ms": 10225,
+        "status": 200,
+        "tokens": 1923,
+        "prompt": 1475,
+        "completion": 448
+      },
+      {
+        "ms": 2365,
+        "status": 200,
+        "tokens": 2327,
+        "prompt": 1806,
+        "completion": 521
+      }
+    ],
+    "tokens": 8209
+  },
+  "regression": {
+    "name": "regression",
+    "problem": "Collected cash does not reconcile with payments. Investigate and repair the dashboard.",
+    "model": "gemini-3.1-flash-lite",
+    "at": "2026-12-12T19:25:57.901Z",
+    "expected": "bug",
+    "actual": "bug",
+    "classificationMatch": true,
+    "status": "escalated",
+    "outcome": true,
+    "prd": false,
+    "classes": [
+      {
+        "seq": 1,
+        "label": "Incorrect calculation of collected cash including reversals",
+        "kind": "bug",
+        "confidence": 0.9,
+        "rationale": "The README file explicitly states the cause of the bug in the aggregation logic.",
+        "evidenceIds": [
+          "E1"
+        ],
+        "createdAt": "2026-12-12T19:25:43.178Z"
+      },
+      {
+        "seq": 2,
+        "label": "Incorrect calculation of collected cash",
+        "kind": "bug",
+        "confidence": 1,
+        "rationale": "The code explicitly uses the wrong field and ignores the reversal status, as documented in the file header.",
+        "evidenceIds": [
+          "E1",
+          "E2"
+        ],
+        "createdAt": "2026-12-12T19:25:45.586Z"
+      },
+      {
+        "seq": 3,
+        "label": "Incorrect calculation of collected cash",
+        "kind": "bug",
+        "confidence": 1,
+        "rationale": "The code explicitly uses the wrong field (amount_due_cents) and ignores the reversal status, as documented in the file header.",
+        "evidenceIds": [
+          "E1",
+          "E2"
+        ],
+        "createdAt": "2026-12-12T19:25:53.579Z"
+      },
+      {
+        "seq": 4,
+        "label": "Incorrect calculation of collected cash",
+        "kind": "bug",
+        "confidence": 1,
+        "rationale": "The code explicitly uses the wrong field (amount_due_cents) and ignores the reversal status, as documented in the file header.",
+        "evidenceIds": [
+          "E1",
+          "E2"
+        ],
+        "createdAt": "2026-12-12T19:25:57.897Z"
+      }
+    ],
+    "questions": [],
+    "redundant": 0,
+    "tools": [
+      "source_search",
+      "source_read"
+    ],
+    "cited": true,
+    "failed": 2,
+    "attempts": 2,
+    "audit": true,
+    "reason": "3 consecutive failures; last: patch attempt budget exhausted (2)",
+    "ms": 20305,
+    "calls": [
+      {
+        "ms": 1653,
+        "status": 200,
+        "tokens": 1590,
+        "prompt": 1289,
+        "completion": 301
+      },
+      {
+        "ms": 1773,
+        "status": 200,
+        "tokens": 1933,
+        "prompt": 1634,
+        "completion": 299
+      },
+      {
+        "ms": 1970,
+        "status": 200,
+        "tokens": 1910,
+        "prompt": 1517,
+        "completion": 393
+      },
+      {
+        "ms": 2400,
+        "status": 200,
+        "tokens": 2770,
+        "prompt": 2179,
+        "completion": 591
+      },
+      {
+        "ms": 6701,
+        "status": 200,
+        "tokens": 4367,
+        "prompt": 3680,
+        "completion": 687
+      },
+      {
+        "ms": 3069,
+        "status": 200,
+        "tokens": 4488,
+        "prompt": 3798,
+        "completion": 690
+      }
+    ],
+    "tokens": 17058
+  }
+}

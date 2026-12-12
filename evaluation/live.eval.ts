@@ -6,7 +6,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, mkdtempSync, readFileSync } from 'node:fs';
+import { rmSync, cpSync, mkdtempSync, readFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { loadConfig, defaultRootDir } from '../src/config.ts';
@@ -23,12 +23,13 @@ import { authenticate, seedActors } from '../src/security/actors.ts';
 const PROBLEM = 'The collection dashboard is showing incorrect numbers.';
 const enabled = Boolean(process.env.LLM_API_KEY);
 
-test('live: the agent finds the seeded defect, proposes a validated patch, and waits for approval', { skip: !enabled && 'LLM_API_KEY not set' }, async () => {
+test('live: the agent finds the seeded defect, proposes a validated patch, and waits for approval', { skip: !enabled && 'LLM_API_KEY not set' }, async (t) => {
   const root = mkdtempSync(path.join(os.tmpdir(), 'resolveos-live-'));
   const sandboxRoot = path.join(root, 'sandbox');
   cpSync(path.join(defaultRootDir(), 'sandbox', 'collection-dashboard'), sandboxRoot, { recursive: true });
   const config = loadConfig({ sandboxRoot, workspaceDir: path.join(root, 'workspaces'), outputDir: path.join(root, 'prds') });
   const db = openEngineDatabase(':memory:');
+  t.after(()=>{db.close();rmSync(root,{recursive:true,force:true,maxRetries:3});});
   const memory = new OrgMemory(db);
   memory.index([config.knowledgeDir, path.join(config.sandboxRoot, 'policies')]);
   const llm = createLLMProvider(config);
