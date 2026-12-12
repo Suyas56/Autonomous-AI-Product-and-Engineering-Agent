@@ -16,13 +16,13 @@ const GovernanceSchema = z.object({ rules: z.array(RuleSchema) });
 
 export type OwnershipRule = z.infer<typeof RuleSchema>;
 
-/** Loads the ownership rules from the sandbox. A missing file falls back to engineering review. */
+/** Loads the ownership rules from the sandbox. A missing file stops execution. */
 export function loadGovernance(sandboxRoot: string): OwnershipRule[] {
   try {
     const parsed = GovernanceSchema.parse(JSON.parse(readFileSync(path.join(sandboxRoot, 'governance.json'), 'utf8')));
     return parsed.rules;
   } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return [{ path: 'src/', domain: 'engineering', requiredRole: 'engineer', reason: 'default' }];
+
     throw err;
   }
 }

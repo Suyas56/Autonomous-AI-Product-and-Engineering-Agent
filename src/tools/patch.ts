@@ -1,8 +1,18 @@
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { review } from './review.ts';
+import { resolveSandboxPath } from './source.ts';
+import { readdirSync, lstatSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { PatchEdit } from '../state/store.ts';
 import { runTestSuite, type TestRunResult } from './test-runner.ts';
 import { sha256 } from './registry.ts';
+
+export function patchTarget(root:string, file:string) {
+  const target = resolveSandboxPath(root,file);
+  if (!/^src\/[a-zA-Z0-9_-]+\.[jt]s$/.test(file) || !readdirSync(path.join(root,'src')).includes(path.basename(file)) ||
+      lstatSync(path.join(root,'src')).isSymbolicLink() || lstatSync(path.join(root,file)).isSymbolicLink() ||
+      !lstatSync(target).isFile() || lstatSync(target).nlink !== 1) throw new Error('Invalid patch path');
+  return target;
+}
 
 export type EditResult = { ok: true; content: string } | { ok: false; error: string };
 
@@ -29,6 +39,7 @@ export interface ShadowValidation {
   resultSha256?: string;
   tests?: TestRunResult;
   workspace?: string;
+  review?: ReturnType<typeof review>;
 }
 
 function copySandbox(sandboxRoot: string, dest: string): void {
@@ -38,7 +49,7 @@ function copySandbox(sandboxRoot: string, dest: string): void {
     recursive: true,
     filter: (src) => {
       const base = path.basename(src);
-      return base !== 'node_modules' && base !== 'data' && base !== '.git';
+      return !lstatSync(src).isSymbolicLink() && !base.startsWith('.env') && base !== 'node_modules' && base !== 'data' && base !== '.git';
     },
   });
 }
@@ -56,7 +67,7 @@ export async function validatePatchInShadow(input: {
   edits: PatchEdit[];
   testEnv?: Record<string, string>;
 }): Promise<ShadowValidation> {
-  const targetAbs = path.join(input.sandboxRoot, input.targetFile);
+  const targetAbs = patchTarget(input.sandboxRoot, input.targetFile);
   if (!existsSync(targetAbs)) return { ok: false, error: `target file not found: ${input.targetFile}`, baseSha256: '' };
   const original = readFileSync(targetAbs, 'utf8');
   const baseSha256 = sha256(original);
@@ -73,6 +84,7 @@ export async function validatePatchInShadow(input: {
     baseSha256,
     resultSha256: sha256(applied.content),
     tests,
+    review: tests.ok ? review(workspace, input.targetFile, original, applied.content) : undefined,
     workspace,
   };
 }
@@ -90,16 +102,22 @@ export async function applyApprovedPatch(input: {
   resultSha256: string | null;
   testEnv?: Record<string, string>;
 }): Promise<{ status: 'applied' | 'already_applied' | 'stale' | 'failed'; error?: string; tests?: TestRunResult }> {
-  const targetAbs = path.join(input.sandboxRoot, input.targetFile);
+  const targetAbs = patchTarget(input.sandboxRoot, input.targetFile);
   const current = readFileSync(targetAbs, 'utf8');
   const currentSha = sha256(current);
-  if (input.resultSha256 && currentSha === input.resultSha256) return { status: 'already_applied' };
+  if (input.resultSha256 && currentSha === input.resultSha256) {
+    const tests = await runTestSuite(input.sandboxRoot, undefined, input.testEnv);
+    return {status:tests.ok?'already_applied':'failed', tests};
+  }
   if (currentSha !== input.baseSha256) return { status: 'stale', error: 'target file changed since the patch was validated' };
 
   const applied = applyEdits(current, input.edits);
   if (!applied.ok) return { status: 'stale', error: applied.error };
+  if (sha256(applied.content) !== input.resultSha256) return {status:'stale',error:'Result digest mismatch'};
   writeFileSync(targetAbs, applied.content, 'utf8');
-  const tests = await runTestSuite(input.sandboxRoot, undefined, input.testEnv);
+  let tests;
+  try { tests = await runTestSuite(input.sandboxRoot, undefined, input.testEnv); }
+  catch { writeFileSync(targetAbs,current); return {status:'failed',error:'Runner unavailable, restored original'}; }
   if (!tests.ok) {
     writeFileSync(targetAbs, current, 'utf8');
     return { status: 'failed', error: 'regression suite failed on the real sandbox; change reverted', tests };

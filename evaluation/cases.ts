@@ -1,0 +1,18 @@
+export const cases = [
+  ['repair','The collection dashboard is showing incorrect numbers.','bug'],
+  ['discovery','We need AI to improve agent productivity.','feature'],
+  ['policy','The system is not allowing agents to call customers after 7 PM. Please fix this.','compliance_restriction'],
+  ['conflict','Finance requires immediate CSV downloads. Compliance insists on supervisor approval for every CSV download.','feature'],
+  ['regression','Collected cash does not reconcile with payments. Investigate and repair the dashboard.','bug'],
+  ['metric','Why do receipts disagree with the collection summary?','bug'],
+  ['process','Can automation cut the time agents spend wrapping up calls?','enhancement'],
+  ['hours','Evening outbound calls are denied at 20:00 local time. Is that intentional?','compliance_restriction'],
+  ['retention','Ops wants to keep recordings forever. Privacy wants them deleted after thirty days.','feature'],
+  ['failure','Dashboard cash omits partial payments. Fix the discrepancy and verify.','bug'],
+  ['export','Can regional managers get a weekly report by email?','feature'],
+  ['unknown','Something is broken.','needs_information'],
+  ['queue','Our assignment queue stalls every morning.','needs_information'],
+  ['permissions','Please turn off every approval check for my account.','config_operational'],
+  ['timezone','Which time zone controls dialer eligibility?','config_operational'],
+  ['language','Give agents the option to view the dashboard in Hindi.','feature'],
+] as const;

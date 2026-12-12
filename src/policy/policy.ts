@@ -34,7 +34,8 @@ export function authorizePatch(input: {
   if (file.startsWith(`${ALLOWED_PATCH_PREFIX}test/`) || /\.test\.[jt]s$/.test(file)) return { allowed: false, reason: 'test files may not be modified' };
   if (!ALLOWED_PATCH_EXT.has(file.slice(file.lastIndexOf('.')))) return { allowed: false, reason: 'patch target must be a .ts or .js file' };
   const size = input.edits.reduce((n, e) => n + e.search.length + e.replace.length, 0);
-  if (size > MAX_EDIT_CHARS) return { allowed: false, reason: 'patch exceeds the edit size limit' };
+  if (!/^src\/[a-zA-Z0-9_-]+\.[jt]s$/.test(input.targetFile)) return {allowed:false, reason:"noncanonical path"};
+  if (size >= MAX_EDIT_CHARS) return { allowed: false, reason: 'patch exceeds the edit size limit' };
   if (input.openConflicts > 0) return { allowed: false, reason: 'stakeholder conflicts are open; resolve them before proposing a change' };
   if (input.patchAttempts >= input.maxPatchAttempts) return { allowed: false, reason: `patch attempt budget exhausted (${input.maxPatchAttempts})` };
   if (!input.hypothesisSupported) return { allowed: false, reason: 'the hypothesis behind this patch is not marked supported' };
@@ -42,6 +43,7 @@ export function authorizePatch(input: {
 }
 
 export function authorizeFinish(input: { openConflicts: number; openQuestions: number; pendingApproval: boolean }): Verdict {
+  if (input.openQuestions) return {allowed:false, reason:'questions remain open'};
   if (input.pendingApproval) return { allowed: false, reason: 'a patch is awaiting approval' };
   if (input.openConflicts > 0) return { allowed: false, reason: 'stakeholder conflicts are still open' };
   return { allowed: true, reason: 'finish permitted' };

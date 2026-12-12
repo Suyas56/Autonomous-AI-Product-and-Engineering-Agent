@@ -1,5 +1,7 @@
 import { execFile } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { randomUUID, createHash } from 'node:crypto';
+import { trusted } from './trusted.ts';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 export interface TestRunResult {
@@ -11,16 +13,19 @@ export interface TestRunResult {
   output: string;
 }
 
-/**
- * Runs the sandbox regression suite with a fixed command. Model output never reaches a shell.
- * The output is parsed and cross-checked against the exit code before it is trusted.
- */
-function withoutTestContext(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
-  const copy = { ...env };
-  delete copy.NODE_TEST_CONTEXT;
-  return copy;
-}
 
+function stage(root: string, dir: string, docker: boolean) {
+  for (const [file, digest] of Object.entries(trusted)) {
+    const bytes = readFileSync(path.join(root, file));
+    if ((!docker || !file.startsWith('src/')) && createHash('sha256').update(bytes).digest('hex') !== digest)
+      throw new Error('Unreviewed host fixture: ' + file);
+    mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
+    writeFileSync(path.join(dir, file), bytes);
+  }
+  const source = readFileSync(path.join(root, 'src/aggregate.ts'));
+  writeFileSync(path.join(dir, docker ? 'src/aggregate.ts' : 'guest.txt'), source);
+  if (!docker) writeFileSync(path.join(dir, 'src/aggregate.ts'), readFileSync(path.join(import.meta.dirname, 'aggregate-bridge.ts')));
+}
 /** Regression files the sandbox suite runs. Keep in sync with the sandbox's test/ directory. */
 export const SUITE_FILES = ['test/aggregate.test.ts', 'test/db-regression.test.ts', 'test/injection.test.ts', 'test/dialer.test.ts'];
 
@@ -28,16 +33,28 @@ export function runTestSuite(cwd: string, timeoutMs = 120_000, extraEnv: Record<
   if (!existsSync(path.join(cwd, 'test'))) {
     return Promise.reject(new Error(`no test directory under ${cwd}`));
   }
-  return new Promise((resolve) => {
-    execFile(
-      process.execPath,
-      ['--test', '--test-reporter=tap', ...SUITE_FILES],
-      {
-        cwd,
-        timeout: timeoutMs,
-        maxBuffer: 4 * 1024 * 1024,
-        // When the engine runs under `node --test`, NODE_TEST_CONTEXT makes the child skip its files.
-        env: { ...withoutTestContext(process.env), ...extraEnv },
+
+  const docker = process.env.RESOLVEOS_RUNNER === 'docker';
+  const dir = mkdtempSync(path.resolve(import.meta.dirname, '../../.suite-'));
+  const name = 'resolve-' + randomUUID();
+  const inject = extraEnv.COLLECTION_INJECT_FAILURE === '1';
+  const env = { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, TEMP: dir, TMP: dir, TMPDIR: dir,
+    COLLECTION_INJECT_FAILURE: inject ? '1' : '0' };
+  try {
+    if (!docker && process.env.RESOLVEOS_RUNNER && process.env.RESOLVEOS_RUNNER !== 'wasm') throw new Error('Unknown runner');
+    stage(cwd, dir, docker);
+  } catch (e) {
+    rmSync(dir, { recursive: true, force: true });
+    return Promise.resolve({ok:false, passed:0, failed:0, exitCode:null, timedOut:false, output:'Isolation refused: ' + (e as Error).message});
+  }
+  const suite = ['--test', '--test-reporter=tap', ...SUITE_FILES];
+  const args = docker ? ['run','--pull=never','--rm','--name',name,'--network=none','--read-only','--user=65534:65534',
+    '--cap-drop=ALL','--security-opt=no-new-privileges','--cpus=1','--memory=256m','--pids-limit=64',
+    '--tmpfs=/tmp:rw,noexec,nosuid,size=32m','--mount','type=bind,source='+dir+',target=/app,readonly',
+    '-w','/app','-e','COLLECTION_INJECT_FAILURE','node:22.18.0-bookworm-slim','node', ...suite] : suite;
+  return new Promise<TestRunResult>((resolve) => {
+    execFile(docker ? 'docker' : process.execPath, args, {
+        cwd: dir, timeout: Math.min(timeoutMs, 30000), maxBuffer: 1024 * 1024, env, windowsHide:true,
       },
       (error, stdout, stderr) => {
         const output = `${stdout}${stderr}`;
@@ -49,7 +66,7 @@ export function runTestSuite(cwd: string, timeoutMs = 120_000, extraEnv: Record<
         // Result validation: unparsable output or a disagreement with the exit code is never a pass.
         const consistent = parsed && (exitCode === 0) === (failed === 0);
         resolve({
-          ok: consistent && failed === 0 && passed > 0 && !timedOut,
+          ok: consistent && failed === 0 && passed === 8 && !timedOut,
           passed: parsed ? passed : 0,
           failed: parsed ? failed : 0,
           exitCode,
@@ -58,5 +75,8 @@ export function runTestSuite(cwd: string, timeoutMs = 120_000, extraEnv: Record<
         });
       },
     );
+  }).finally(async () => {
+    if (docker) await new Promise<void>(done => execFile('docker', ['rm','-f',name], { env, timeout:5000, windowsHide:true }, () => done()));
+    rmSync(dir, {recursive:true, force:true, maxRetries:3});
   });
 }

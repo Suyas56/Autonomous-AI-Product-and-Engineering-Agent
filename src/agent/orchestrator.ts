@@ -11,7 +11,7 @@ import { authorizeFinish, authorizePatch, authorizeToolCall } from '../policy/po
 import type { AgentDecision } from '../schemas/decision.ts';
 import { WorkflowStore, type Workflow } from '../state/store.ts';
 import { sha256, validateToolOutput, type ToolRegistry } from '../tools/registry.ts';
-import { applyApprovedPatch, validatePatchInShadow } from '../tools/patch.ts';
+import { patchTarget, applyEdits, applyApprovedPatch, validatePatchInShadow } from '../tools/patch.ts';
 import { buildSystemPrompt } from './prompts.ts';
 import { buildContext } from './context.ts';
 import { planStep } from './planner.ts';
@@ -69,7 +69,7 @@ export class Orchestrator {
    */
   submit(problem: string, actor: Actor | null = null): { workflow: Workflow; duplicate: boolean } {
     const existing = this.store.findByFingerprint(requestFingerprint(problem));
-    if (existing) {
+    if (existing && (existing.requestedBy === (actor?.id ?? null) || (actor && actor.role !== 'requester'))) {
       this.audit.append(existing.id, 'workflow.duplicate_submitted', { requestedBy: actor?.id ?? null });
       return { workflow: existing, duplicate: true };
     }
@@ -121,7 +121,7 @@ export class Orchestrator {
       if (!plan.ok) return this.fail(workflowId, stepNo, `no valid decision after ${plan.attempts} attempt(s): ${plan.errors.join('; ')}`);
 
       this.store.transaction(() => this.applyStateUpdates(workflowId, plan.decision));
-      this.audit.append(workflowId, 'decision.accepted', { step: stepNo, action: plan.decision.action.type, attempts: plan.attempts });
+      this.audit.append(workflowId, 'decision.accepted', { step: stepNo, action: plan.decision.action.type, attempts: plan.attempts, rationale:plan.decision.rationale, evidenceIds:plan.decision.evidenceIds });
 
       const outcome = await this.execute(workflowId, plan.decision);
       const snap = this.snapshot(workflowId);
@@ -130,6 +130,8 @@ export class Orchestrator {
       this.store.updateWorkflow(workflowId, { consecutiveFailures: 0 });
       this.audit.append(workflowId, 'step.completed', { step: stepNo, action: plan.decision.action.type });
       return outcome;
+    } catch (error) {
+      return this.fail(workflowId,stepNo,(error as Error).message);
     } finally {
       this.store.updateWorkflow(workflowId, { inFlight: null });
     }
@@ -144,7 +146,12 @@ export class Orchestrator {
     const { config } = this.deps;
     const approval = this.authorizeDecision(workflowId, approvalId, actor, 'approve');
     const patch = this.store.getPatch(workflowId, approval.patchId);
-    if (!patch.resultSha256 || patch.resultSha256 !== approval.patchSha256) {
+    const original = readFileSync(patchTarget(config.sandboxRoot,patch.targetFile),'utf8');
+    const proposed = applyEdits(original, patch.edits);
+    if (ownershipFor(patch.targetFile,loadGovernance(config.sandboxRoot)).requiredRole !== actor!.role ||
+        this.store.listConflicts(workflowId,true).length || sha256(original) !== patch.baseSha256)
+      this.denyDecision(workflowId,approvalId,actor!,'stale','Ownership, target or conflicts changed');
+    if (!proposed.ok || sha256(proposed.content) !== approval.patchSha256 || !patch.resultSha256 || patch.resultSha256 !== approval.patchSha256) {
       this.denyDecision(workflowId, approvalId, actor!, 'hash_mismatch', 'patch no longer matches the hash that was validated');
     }
     this.store.decideApproval(workflowId, approvalId, 'approved', actor!, note);
@@ -158,7 +165,7 @@ export class Orchestrator {
       resultSha256: approval.patchSha256,
       testEnv: this.testEnv(),
     });
-    const validation = { applyStatus: result.status, error: result.error ?? null, passed: result.tests?.passed ?? null, failed: result.tests?.failed ?? null };
+    const validation = { shadow:patch.validation, output:result.tests?.output, applyStatus: result.status, error: result.error ?? null, passed: result.tests?.passed ?? null, failed: result.tests?.failed ?? null };
     if (result.status === 'applied' || result.status === 'already_applied') {
       this.store.consumeApproval(workflowId, approvalId);
       this.store.updatePatch(workflowId, patch.id, { status: 'applied', validation });
@@ -326,6 +333,8 @@ export class Orchestrator {
         return this.proposePatch(workflowId, d, action);
 
       case 'finish': {
+        const last = this.store.listPatches(workflowId).at(-1);
+        if (last && last.status !== 'applied') return {kind:'failed',reason:'Unverified repair. Revisit the failure or escalate.'};
         const verdict = authorizeFinish({
           openConflicts: this.store.listConflicts(workflowId, true).length,
           openQuestions: this.store.listQuestions(workflowId).filter((q) => q.status === 'open').length,
@@ -389,9 +398,10 @@ export class Orchestrator {
     });
     if (!verdict.allowed) return { kind: 'failed', reason: verdict.reason };
 
-    const targetAbs = path.join(config.sandboxRoot, action.targetFile);
+    let targetAbs;
     let baseSha256: string;
     try {
+      targetAbs = patchTarget(config.sandboxRoot, action.targetFile);
       baseSha256 = createHash('sha256').update(readFileSync(targetAbs)).digest('hex');
     } catch {
       return { kind: 'failed', reason: `patch target not readable: ${action.targetFile}` };
@@ -418,6 +428,7 @@ export class Orchestrator {
       testEnv: this.testEnv(),
     });
     const validation = {
+      output: shadow.tests?.output, review:shadow.review,
       ok: shadow.ok,
       error: shadow.error ?? null,
       passed: shadow.tests?.passed ?? null,

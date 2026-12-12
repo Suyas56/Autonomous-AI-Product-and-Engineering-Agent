@@ -4,15 +4,20 @@
   "private": true,
   "type": "module",
   "description": "ResolveOS autonomous product and engineering agent core engine",
-  "engines": { "node": ">=22.13" },
+  "engines": {
+    "node": ">=22.13"
+  },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/*.test.ts",
     "seed": "node sandbox/collection-dashboard/scripts/seed.ts",
     "cli": "node --env-file-if-exists=.env src/cli.ts",
-    "eval:live": "node --env-file-if-exists=.env --test evaluation/live.eval.ts"
+    "eval:live": "node --env-file-if-exists=.env evaluation/run.ts",
+    "eval:repair": "node --env-file-if-exists=.env --test evaluation/live.eval.ts",
+    "start": "node --env-file-if-exists=.env src/server.ts"
   },
   "dependencies": {
+    "quickjs-emscripten": "^0.32.0",
     "zod": "^4.1.0"
   },
   "devDependencies": {

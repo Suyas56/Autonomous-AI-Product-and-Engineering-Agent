@@ -39,6 +39,12 @@ export function validateDecision(raw: unknown, ctx: ValidationContext): Validati
   const checkEvidence = (ids: string[], where: string): void => {
     for (const id of ids) if (!evidence.has(id)) errors.push(`${where}: unknown evidence id ${id}`);
   };
+  if (d.classification) {
+    checkEvidence(d.classification.evidenceIds,'classification');
+    const previous = store.listClassifications(workflowId).at(-1);
+    if (previous?.kind && d.classification.kind !== previous.kind && !d.classification.evidenceIds.length)
+      errors.push('Classification revision requires evidence');
+  }
   checkEvidence(d.evidenceIds, 'evidenceIds');
 
   const humanHasReplied = store.hasUserMessageAfter(workflowId, 0);

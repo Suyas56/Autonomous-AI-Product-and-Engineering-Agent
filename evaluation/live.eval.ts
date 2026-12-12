@@ -20,7 +20,7 @@ import { generatePrd } from '../src/prd/generate.ts';
 import { WorkflowStore } from '../src/state/store.ts';
 import { authenticate, seedActors } from '../src/security/actors.ts';
 
-const PROBLEM = 'Collected cash on the dashboard does not match the finance ledger.';
+const PROBLEM = 'The collection dashboard is showing incorrect numbers.';
 const enabled = Boolean(process.env.LLM_API_KEY);
 
 test('live: the agent finds the seeded defect, proposes a validated patch, and waits for approval', { skip: !enabled && 'LLM_API_KEY not set' }, async () => {
@@ -38,6 +38,7 @@ test('live: the agent finds the seeded defect, proposes a validated patch, and w
   const requester = authenticate(db, tokens['requester'])!;
   const financeOps = authenticate(db, tokens['finance-ops'])!;
 
+  const before = readFileSync(path.join(sandboxRoot,'src/aggregate.ts'),'utf8');
   const wf = orch.start(PROBLEM, requester);
   let state = await orch.run(wf.id);
   if (state.status === 'awaiting_user') {
@@ -50,7 +51,7 @@ test('live: the agent finds the seeded defect, proposes a validated patch, and w
   assert.ok(approval);
   const patch = orch.store.getPatch(wf.id, approval.patchId);
   assert.equal(patch.status, 'validated');
-  assert.equal(readFileSync(path.join(sandboxRoot, 'src/aggregate.ts'), 'utf8').includes('amount_paid_cents'), false, 'real sandbox untouched before approval');
+  assert.equal(readFileSync(path.join(sandboxRoot, 'src/aggregate.ts'), 'utf8'), before, 'real sandbox untouched before approval');
 
   state = await orch.approve(wf.id, approval.id, financeOps, 'live eval');
   state = await orch.run(wf.id);

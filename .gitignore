@@ -1,4 +1,7 @@
 node_modules/
+.suite-*/
+.env.*
+!.env.example
 data/
 .env
 sandbox/collection-dashboard/data/

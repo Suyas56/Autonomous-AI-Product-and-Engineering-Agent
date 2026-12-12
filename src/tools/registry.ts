@@ -1,3 +1,4 @@
+import { tokenize } from '../memory/org-memory.ts';
 import { z } from 'zod';
 import { createHash } from 'node:crypto';
 import { dbQueryTool } from './db-query.ts';
@@ -61,7 +62,23 @@ export class ToolRegistry {
 
 /** Builds the registry with every read-only tool. Write capabilities are intentionally absent. */
 export function createToolRegistry(memory: OrgMemory): ToolRegistry {
-  return new ToolRegistry([dbQueryTool, sourceReadTool, sourceSearchTool, createPolicySearchTool(memory), runTestsTool] as ToolDefinition[]);
+  const history: ToolDefinition<{query:string}> = {
+    name:'history_search', description:'Find related prior cases and human decisions from this requester.',
+    inputHelp:'{"query":"short problem description"}',inputSchema:z.object({query:z.string().min(2).max(300)}),
+    async run({query},{workflowId,store}) {
+      const terms = new Set(tokenize(query));
+      const owner = store.getWorkflow(workflowId).requestedBy;
+      const hits = store.listWorkflows().filter(w=>owner && w.requestedBy===owner && w.id!==workflowId).map(w=>{
+        const words=new Set(tokenize(w.problem));
+        const overlap=[...terms].filter(t=>words.has(t)).length;
+        return {id:w.id,problem:w.problem,status:w.status,classification:w.classificationLabel,updated:w.updatedAt,
+          score:2*overlap/(terms.size+words.size||1)};
+      }).filter(w=>w.score>=0.25).sort((a,b)=>b.score-a.score).slice(0,4).map(w=>({...w,
+        lastMessages:store.listMessages(w.id,3),prdVersions:store.db.prepare('SELECT version,sha256 FROM prd_versions WHERE workflow_id=?').all(w.id)}));
+      return {summary:hits.length+' related case(s)',content:JSON.stringify(hits)};
+    }
+  };
+  return new ToolRegistry([history,dbQueryTool, sourceReadTool, sourceSearchTool, createPolicySearchTool(memory), runTestsTool] as ToolDefinition[]);
 }
 
 /** Validates a tool's raw output before it is allowed to become evidence. */

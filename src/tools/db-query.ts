@@ -30,7 +30,9 @@ export const dbQueryTool: ToolDefinition<{ sql: string }> = {
     if (!existsSync(file)) throw new Error('collections database not found; run the seed script first');
     const db = new DatabaseSync(file, { readOnly: true });
     try {
-      const all = db.prepare(safeSql).all() as Record<string, unknown>[];
+      if (/\b(recursive|randomblob|zeroblob|printf|format|group_concat|json_group_array|json_group_object)\b/i.test(safeSql) || (safeSql.match(/\btransactions\b/gi)?.length??0)>2)
+        throw new Error('Query exceeds investigation budget');
+      const all = db.prepare('SELECT * FROM (' + safeSql + '\n) LIMIT 201').all() as Record<string, unknown>[];
       const rows = all.slice(0, MAX_ROWS);
       const truncated = all.length > MAX_ROWS;
       return {

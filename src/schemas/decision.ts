@@ -111,6 +111,9 @@ export const PrdSchema = z.object({
     .max(15),
   acceptanceCriteria: z.array(z.string().min(10)).min(1).max(10),
   openQuestions: z.array(z.string().min(5)).max(10),
+  metrics:z.array(z.string().min(5)).max(10).default([]),
+  alternatives:z.array(z.string().min(5)).max(10).default([]),
+  dependencies:z.array(z.string().min(3)).max(10).default([]),
   risks: z.array(z.string().min(5)).max(8),
 });
 export type Prd = z.infer<typeof PrdSchema>;

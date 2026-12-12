@@ -79,6 +79,8 @@ export function loadConfig(overrides: Partial<AppConfig> & { limits?: Partial<Ap
       maxCallsPerTool: Number(env.RESOLVEOS_MAX_CALLS_PER_TOOL ?? 8),
     },
   };
+  for (const n of [...Object.values(base.limits),base.llm.timeoutMs])
+    if(!Number.isSafeInteger(n)||n<0||n>300000) throw new Error('Invalid engine limit');
   return {
     ...base,
     ...overrides,
