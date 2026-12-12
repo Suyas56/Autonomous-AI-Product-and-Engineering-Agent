@@ -1,0 +1,7 @@
+{
+  "owner": "compliance",
+  "policyRef": "policies/calling-hours.md",
+  "timezone": "customer-local",
+  "callingWindow": { "startHour": 8, "endHour": 19 },
+  "enforce": true
+}

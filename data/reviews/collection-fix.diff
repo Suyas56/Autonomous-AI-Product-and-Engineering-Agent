@@ -1,0 +1,15 @@
+--- a/src/aggregate.ts	2026-12-12 17:02:17.364484797 +0000
++++ b/src/aggregate.ts	2026-12-12 17:32:52.424013529 +0000
+@@ -29,9 +29,9 @@
+ 
+   for (const t of rows) {
+     totalDueCents += t.amount_due_cents;
+-    if (t.status === 'paid') {
+-      totalCollectedCents += t.amount_due_cents;
+-      collectedByRegion[t.region] = (collectedByRegion[t.region] ?? 0) + t.amount_due_cents;
++    if (t.reversed === 0) {
++      totalCollectedCents += t.amount_paid_cents;
++      collectedByRegion[t.region] = (collectedByRegion[t.region] ?? 0) + t.amount_paid_cents;
+     }
+   }
+ 

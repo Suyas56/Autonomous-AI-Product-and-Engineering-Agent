@@ -1,0 +1,9 @@
+{
+  "description": "Synthetic ownership rules. The longest matching path prefix decides which role must approve a change to that path.",
+  "rules": [
+    { "path": "src/aggregate.ts", "domain": "finance_metric", "requiredRole": "finance_ops", "reason": "collected-cash definitions are finance metrics" },
+    { "path": "src/", "domain": "engineering", "requiredRole": "engineer", "reason": "application code needs engineering review" },
+    { "path": "policies/", "domain": "compliance_policy", "requiredRole": "compliance", "reason": "compliance policy text" },
+    { "path": "config/", "domain": "restricted_config", "requiredRole": "compliance", "reason": "dialer and calling configuration is restricted; agents may not change it" }
+  ]
+}

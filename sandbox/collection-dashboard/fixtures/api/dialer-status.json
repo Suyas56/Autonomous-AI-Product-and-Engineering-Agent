@@ -1,0 +1,5 @@
+{
+  "endpoint": "GET /api/dialer/status",
+  "fixture": true,
+  "response": { "campaign": "ARREARS-Q4", "enforce": true, "callingWindow": { "startHour": 8, "endHour": 19 }, "policyRef": "policies/calling-hours.md", "blockedLast24h": 3 }
+}

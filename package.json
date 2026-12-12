@@ -1,0 +1,22 @@
+{
+  "name": "resolveos",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "ResolveOS autonomous product and engineering agent core engine",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/*.test.ts",
+    "seed": "node sandbox/collection-dashboard/scripts/seed.ts",
+    "cli": "node --env-file-if-exists=.env src/cli.ts",
+    "eval:live": "node --env-file-if-exists=.env --test evaluation/live.eval.ts"
+  },
+  "dependencies": {
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0"
+  }
+}

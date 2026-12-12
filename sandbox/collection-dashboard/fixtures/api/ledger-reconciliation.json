@@ -1,0 +1,5 @@
+{
+  "endpoint": "GET /api/ledger/reconciliation",
+  "fixture": true,
+  "response": { "ledgerCollectedCents": 1842300, "dashboardCollectedCents": 1907850, "deltaCents": 65550, "status": "mismatch" }
+}

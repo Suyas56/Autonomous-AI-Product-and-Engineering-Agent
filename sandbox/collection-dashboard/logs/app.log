@@ -1,0 +1,12 @@
+2026-12-08T09:02:11Z INFO  dialer  session_start campaign=ARREARS-Q4 config=config/dialer.json
+2026-12-08T09:02:40Z INFO  dialer  call_placed customer=C-1001 local_hour=9 result=connected
+2026-12-08T13:15:03Z INFO  dialer  call_placed customer=C-1002 local_hour=13 result=no_answer
+2026-12-08T19:00:00Z INFO  dialer  window_closed campaign=ARREARS-Q4
+2026-12-08T20:14:03Z WARN  dialer  call_blocked customer=C-1044 local_hour=20 reason="outside 8:00-19:00 calling window (policies/calling-hours.md)"
+2026-12-08T20:14:09Z WARN  dialer  call_blocked customer=C-1051 local_hour=20 reason="outside 8:00-19:00 calling window (policies/calling-hours.md)"
+2026-12-09T07:59:58Z INFO  dialer  call_deferred customer=C-1044 next_window=08:00
+2026-12-09T08:00:01Z INFO  dialer  window_opened campaign=ARREARS-Q4
+2026-12-09T08:01:12Z INFO  dialer  call_placed customer=C-1044 local_hour=8 result=connected
+2026-12-09T21:30:45Z WARN  dialer  call_blocked customer=C-1060 local_hour=21 reason="outside 8:00-19:00 calling window (policies/calling-hours.md)"
+2026-12-10T11:04:19Z ERROR api     GET /api/dashboard/summary 200 took=182ms
+2026-12-10T11:05:02Z ERROR aggregate reconcile_mismatch ledger_total=1842300 dashboard_total=1907850 delta=65550
