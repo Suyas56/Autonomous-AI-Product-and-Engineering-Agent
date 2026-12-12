@@ -1,0 +1,175 @@
+import {createServer,type IncomingMessage} from 'node:http';
+import {readFileSync,existsSync} from 'node:fs';
+import path from 'node:path';
+import {z} from 'zod';
+import {loadConfig,type AppConfig} from './config.ts';
+import {ensureActors} from './cli.ts';
+import {authenticate,AuthorizationError,getActor} from './security/actors.ts';
+import {access,visible,lock,Busy} from './security/access.ts';
+import {openEngineDatabase} from './db/database.ts';
+import {createLLMProvider,type LLMProvider} from './llm/index.ts';
+import {OrgMemory} from './memory/org-memory.ts';
+import {createToolRegistry,sha256} from './tools/registry.ts';
+import {Orchestrator} from './agent/orchestrator.ts';
+import {ProductService} from './product/product.ts';
+import {generatePrd} from './prd/generate.ts';
+import {commands,intake} from './contract.ts';
+
+export function snapshot(agent:Orchestrator, p:ProductService, id:string) {
+  const s=agent.store;
+  return {workflow:s.getWorkflow(id),messages:s.listMessages(id,500),questions:s.listQuestions(id),
+    facts:s.listFacts(id,false),missing:s.listMissing(id),hypotheses:s.listHypotheses(id),
+    classifications:s.listClassifications(id),evidence:s.listEvidence(id),decisions:s.listDecisions(id),
+    patches:s.listPatches(id),approvals:s.listApprovals(id),requirements:p.requirements(id),
+    conflicts:s.listConflicts(id),tickets:p.listTickets(id),followups:p.followups(id),
+    resolution:p.latestResolution(id),audit:agent.audit.list(id),integrity:agent.audit.verify(),
+    prds:p.prdVersions(id).map(({version,sha256:hash,markdownPath,createdAt})=>{
+      const markdown=existsSync(markdownPath)?readFileSync(markdownPath,'utf8'):null;
+      return {version,createdAt,sha256:hash,markdown,intact:markdown!==null && sha256(markdown)===hash};
+    })};
+}
+class HttpError extends Error {
+  status:number;
+  constructor(status:number,message:string){super(message);this.status=status;}
+}
+async function body(req:IncomingMessage) {
+  if(req.headers['content-type']?.split(';')[0]!=='application/json') throw new HttpError(415,'Expected application/json');
+  const parts:Buffer[]=[];
+  let size=0;
+  for await(const chunk of req){
+    size+=chunk.length;
+    if(size>32768) throw new HttpError(413,'Body exceeds 32 KiB');
+    parts.push(chunk);
+  }
+  try{return JSON.parse(Buffer.concat(parts).toString());}catch{throw new HttpError(400,'Malformed JSON');}
+}
+export function server(config:AppConfig=loadConfig(),provider?:LLMProvider){
+  const db=openEngineDatabase(config.dbPath);
+  ensureActors(db,path.join(config.rootDir,'data'));
+  const memory=new OrgMemory(db);
+  memory.index([config.knowledgeDir,path.join(config.sandboxRoot,'policies')]);
+  const llm=provider??{name:'live',complete:(request)=>createLLMProvider(config).complete(request)} satisfies LLMProvider;
+  const a=new Orchestrator({config,db,llm,tools:createToolRegistry(memory)});
+  const s=a.store,p=new ProductService(db,s,a.audit,config.sandboxRoot);
+  const counts=new Map<string,number>();
+  let minute=0;
+  const app=createServer(async(req,res)=>{
+    res.setHeader('Cache-Control','no-store');
+    res.setHeader('X-Content-Type-Options','nosniff');
+    res.setHeader('Content-Security-Policy',"default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+    const send=(status:number,value:unknown)=>{res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(value));};
+    const ok=(data:unknown)=>send(200,{data});
+    const limit=(key:string,n:number)=>{
+      if(Math.floor(Date.now()/60000)!==minute){minute=Math.floor(Date.now()/60000);counts.clear();}
+      counts.set(key,(counts.get(key)??0)+1);
+      if(counts.get(key)!>n) throw new HttpError(429,'Retry next minute');
+    };
+    try{
+      const url=new URL(req.url??'/','http://localhost');
+      const route=url.pathname;
+      if(req.method==='GET' && ['/','/console.js','/console.css'].includes(route)){
+        const file=route==='/'?'index.html':route.slice(1);
+        const content=readFileSync(path.join(import.meta.dirname,'../console',file));
+        res.writeHead(200,{'Content-Type':(route==='/'?'text/html':route.endsWith('js')?'text/javascript':'text/css')+'; charset=utf-8'});
+        res.end(content);return;
+      }
+      limit(req.socket.remoteAddress??'',240);
+      const actor=authenticate(db,/^Bearer ([^\s]+)$/.exec(req.headers.authorization??'')?.[1]);
+      if(!actor) throw new AuthorizationError('unauthenticated','Valid bearer token required');
+      const match=/^\/api\/cases\/(wf_[a-f0-9]{8})(?:\/([a-z]+))?$/.exec(route);
+      const id=match?.[1],op=match?.[2];
+      if(id){
+        if(!db.prepare('SELECT id FROM workflows WHERE id=?').get(id)) throw new HttpError(404,'Case not found');
+        access(s.getWorkflow(id),actor,op??'read');
+      }
+      if(req.method==='GET'){
+        if(route==='/api/me')return ok(actor);
+        if(route==='/api/contract')return ok(Object.fromEntries(Object.entries({intake,...commands}).map(([k,v])=>[k,z.toJSONSchema(v,{io:'input'})])));
+        if(route==='/api/cases')return ok(s.listWorkflows().filter(w=>visible(w,actor)));
+        if(id && !op)return ok(snapshot(a,p,id));
+        if(route==='/api/knowledge')return ok(memory.search(z.string().trim().min(2).max(300).parse(url.searchParams.get('q'))));
+        if(route==='/api/audit')return ok({integrity:a.audit.verify(),events:actor.role==='administrator'?a.audit.list():undefined});
+        if(route==='/api/evaluations')return ok(['engine','live'].map(suite=>{
+          const file=path.join(config.rootDir,'evaluation',suite+'.json');
+          return {suite,results:existsSync(file)?JSON.parse(readFileSync(file,'utf8')):null};
+        }));
+      }
+      if(req.method!=='POST')throw new HttpError(404,'Unknown route');
+      limit(actor.id,24);
+      const input=await body(req);
+      if(route==='/api/cases'){
+        const result=s.transaction(()=>a.submit(intake.parse(input).problem,actor));
+        if(!result.duplicate){
+          const unlock=lock(config.workspaceDir,result.workflow.id);
+          void a.run(result.workflow.id).catch(()=>a.escalate(result.workflow.id,'Agent interrupted')).finally(unlock);
+        }
+        return send(202,{data:result});
+      }
+      if(!id||!op||!Object.hasOwn(commands,op))throw new HttpError(404,'Unknown operation');
+      const unlock=lock(config.workspaceDir,id);
+      try {
+        const c=commands;
+        const parse=<T extends z.ZodType>(schema:T):z.output<T>=>schema.parse(input);
+        a.audit.append(id,'api.request',{actorId:actor.id,operation:op});
+        switch(op){
+          case 'answer':a.answer(id,parse(c.answer).text,actor);break;
+          case 'run':parse(c.run);break;
+          case 'approve':case 'reject':{
+            const x=parse(c.approve);
+            const release=lock(config.workspaceDir,'sandbox');
+            try{
+              if(op==='approve')await a.approve(id,x.approvalId,actor,x.note);
+              else a.reject(id,x.approvalId,actor,x.note);
+            }finally{release();}
+            break;
+          }
+          case 'prd':{
+            parse(c.prd);
+            const r=await generatePrd(id,{llm,config,store:s});
+            if(!r.ok)throw new HttpError(422,r.errors.join(', '));
+            p.recordPrdVersion(id,{jsonPath:r.jsonPath,markdownPath:r.markdownPath,sha256:sha256(readFileSync(r.markdownPath,'utf8'))});break;
+          }
+          case 'requirement':p.addRequirement(id,parse(c.requirement),actor);break;
+          case 'sign':{const x=parse(c.sign);p.approveRequirement(id,x.key,x.version,actor);break;}
+          case 'conflict':{const x=parse(c.conflict);p.flagContradiction(id,x.keyA,x.keyB,x.description,actor);break;}
+          case 'settle':{
+            const x=parse(c.settle);
+            if(s.getConflict(id,x.conflictId)?.status!=='open') throw new HttpError(409,'No open conflict');
+            s.addMessage(id,'user',x.conflictId+' decision: '+x.text);
+            s.resolveConflict(id,x.conflictId);s.bumpVersion(id);
+            a.audit.append(id,'conflict.resolved',{actorId:actor.id,...x});break;
+          }
+          case 'ticket':{
+            const x=parse(c.ticket);
+            if(!getActor(db,x.owner))throw new HttpError(400,'Unknown owner');
+            p.createTicket(id,x,actor);break;
+          }
+          case 'status':{const x=parse(c.status);p.setTicketStatus(id,x.ticketId,x.status,actor);break;}
+          case 'followup':{const x=parse(c.followup);p.addFollowup(id,x.text,x.dueAt??null,actor);break;}
+          case 'done':p.completeFollowup(id,parse(c.done).followupId,actor);break;
+          case 'update':p.requesterUpdate(id,parse(c.update).text,actor);break;
+          case 'resolve':{
+            const x=parse(c.resolve);const release=lock(config.workspaceDir,'sandbox');
+            try{await p.validateResolution(id,actor,x.observation);}finally{release();}break;
+          }
+          case 'confirm':parse(c.confirm);p.confirmResolution(id,actor);break;
+          case 'reopen':p.reopen(id,parse(c.reopen).reason,actor);break;
+        }
+        if(['answer','run','approve','reject'].includes(op))await a.run(id);
+        return ok(snapshot(a,p,id));
+      } finally {unlock();}
+    }catch(err){
+      if(err instanceof AuthorizationError)return send(err.code==='unauthenticated'?401:['forbidden','self_approval'].includes(err.code)?403:409,{error:{code:err.code,message:err.message}});
+      if(err instanceof z.ZodError)return send(400,{error:{code:'invalid_input',message:err.issues.map(i=>i.path.join('.')+' '+i.message).join(', ')}});
+      const status=err instanceof HttpError?err.status:err instanceof Busy?409:err instanceof Error && err.message.startsWith('Provider')?503:409;
+      const safe=err instanceof HttpError || err instanceof Busy || (err instanceof Error && /^(ticket |only |workflow |no pending|requirement |Unknown blocker|Provider |reopen |LLM_)/.test(err.message));
+      return send(status,{error:{code:err instanceof Busy?'busy':'http_'+status,message:safe?(err as Error).message:'Operation could not complete. Check case state and server configuration.'}});
+    }
+  });
+  app.on('close',()=>db.close());
+  return app;
+}
+if(import.meta.main){
+  const port=Number(process.env.PORT??4310);
+  server().listen(port,process.env.HOST??'127.0.0.1',()=>console.log('ResolveOS http://127.0.0.1:'+port));
+}

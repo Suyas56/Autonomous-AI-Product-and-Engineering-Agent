@@ -27,6 +27,9 @@ export class AuditLog {
   }
 
   append(workflowId: string | null, type: string, payload: Record<string, unknown> = {}): AuditEvent {
+    const standalone=!this.db.isTransaction;
+    if(standalone)this.db.exec('BEGIN IMMEDIATE');
+    try {
     const last = this.db.prepare('SELECT hash FROM audit_events ORDER BY seq DESC LIMIT 1').get() as { hash: string } | undefined;
     const prevHash = last?.hash ?? GENESIS;
     const createdAt = this.now();
@@ -37,7 +40,12 @@ export class AuditLog {
         'INSERT INTO audit_events (workflow_id, event_type, payload_json, prev_hash, hash, created_at) VALUES (?, ?, ?, ?, ?, ?)',
       )
       .run(workflowId, type, payloadJson, prevHash, hash, createdAt);
+    if(standalone)this.db.exec('COMMIT');
     return { seq: Number(result.lastInsertRowid), workflowId, type, payload, prevHash, hash, createdAt };
+    } catch(e){
+      if(standalone && this.db.isTransaction)this.db.exec('ROLLBACK');
+      throw e;
+    }
   }
 
   list(workflowId?: string): AuditEvent[] {

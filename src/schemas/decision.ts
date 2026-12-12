@@ -77,6 +77,7 @@ export const AgentDecisionSchema = z.object({
   rationale: z.string().min(10).max(1500),
   evidenceIds: z.array(z.string()).max(20).default([]),
   classification: ClassificationSchema,
+  conflict:z.object({key:z.string().min(2).max(80),positions:z.array(z.string().min(5).max(500)).min(2).max(5)}).nullable().default(null),
   /** Conflict ids the latest human answer settles. The engine rejects this unless a user reply came after the conflict opened. */
   resolveConflicts: z.array(z.string().regex(/^C\d+$/)).max(5).default([]),
   facts: z.array(FactUpdateSchema).max(20).default([]),

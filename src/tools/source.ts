@@ -9,7 +9,7 @@ const SKIP_DIRS = new Set(['node_modules', 'data', '.git']);
 
 /** Resolves a relative path inside the sandbox. Rejects absolute paths, traversal and symlink escapes. */
 export function resolveSandboxPath(sandboxRoot: string, relPath: string): string {
-  if (path.isAbsolute(relPath) || relPath.includes('\0')) throw new Error('absolute paths are not allowed');
+  if (relPath.includes(':') || relPath.split(/[\\/]/).some(p=>p==='..'||p.startsWith('.')) || path.isAbsolute(relPath) || relPath.includes('\0')) throw new Error('absolute paths are not allowed');
   const normalized = path.posix.normalize(relPath.replaceAll('\\', '/'));
   if (normalized === '..' || normalized.startsWith('../')) throw new Error('path escapes the sandbox');
   const rootReal = realpathSync(sandboxRoot);
@@ -30,7 +30,7 @@ export const sourceReadTool: ToolDefinition<{ path: string }> = {
     if (!st.isFile()) throw new Error('not a regular file');
     if (st.size > MAX_FILE_BYTES) throw new Error('file exceeds 64 KB read limit');
     const text = readFileSync(abs, 'utf8');
-    const numbered = text
+    const numbered = rel.startsWith('src/') ? text : text
       .split('\n')
       .map((line, i) => `${String(i + 1).padStart(4, ' ')} | ${line}`)
       .join('\n');

@@ -23,6 +23,9 @@
  *   npm run cli -- confirm <wf>                  requester accepts a validated resolution
  *   npm run cli -- reopen <wf> "<reason>"        reopen an unsuccessful resolution
  */
+import {access,lock} from './security/access.ts';
+import {randomBytes} from 'node:crypto';
+import {hashToken,SEED_ACTORS} from './security/actors.ts';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { AuthorizationError, authenticate, seedActors, type Actor } from './security/actors.ts';
@@ -51,7 +54,7 @@ function requireActor(db: Parameters<typeof authenticate>[0]): Actor {
 }
 
 /** First run: seed the demo actors and record their tokens locally (data/ is gitignored). */
-function ensureActors(db: Parameters<typeof authenticate>[0], dataDir: string): void {
+export function ensureActors(db: Parameters<typeof authenticate>[0], dataDir: string): void {
   const issued = seedActors(db);
   if (Object.keys(issued).length === 0) return;
   mkdirSync(dataDir, { recursive: true });
@@ -112,12 +115,35 @@ async function main(): Promise<void> {
     };
   };
 
+  if(cmd==='rotate-demo'){
+    if(process.env.NODE_ENV!=='development') throw new Error('Set NODE_ENV=development for local credential recovery');
+    const tokens=Object.fromEntries(SEED_ACTORS.map(a=>[a.id,randomBytes(32).toString('hex')]));
+    orch.store.transaction(()=>{
+      for(const [id,token] of Object.entries(tokens)) db.prepare('UPDATE actors SET token_sha256=? WHERE id=?').run(hashToken(token),id);
+      writeFileSync(path.join(config.rootDir,'data','demo-tokens.json'),JSON.stringify(tokens,null,2),{mode:0o600});
+      orch.audit.append(null,'credentials.rotated',{source:'development console'});
+    });
+    return;
+  }
+  if(cmd==='audit' && !args[0] && !process.env.RESOLVEOS_TOKEN){
+    const ok=orch.audit.verify().ok;
+    console.log(ok?'audit chain: intact':'audit chain: BROKEN');
+    if(!ok) process.exitCode=1;
+    return;
+  }
+  const who=requireActor(db);
+  if(cmd==='audit' && !args[0] && who.role!=='administrator') throw new AuthorizationError('forbidden','Global audit requires administrator');
+  const target=cmd==='start'?undefined:args[0];
+  if(target) access(orch.store.getWorkflow(target),who,cmd);
+  const release=target && !['audit','product','status'].includes(cmd)?lock(config.workspaceDir,target):null;
+  try {
   switch (cmd) {
     case 'start': {
       const problem = args.join(' ').trim();
       if (!problem) usage();
       const wf = orch.start(problem, requireActor(db));
-      await orch.run(wf.id);
+      const unlock=lock(config.workspaceDir,wf.id);
+      try { await orch.run(wf.id); } finally { unlock(); }
       console.log(summarize(orch, wf.id));
       return;
     }
@@ -148,7 +174,8 @@ async function main(): Promise<void> {
       if (!id || !approvalId) usage();
       const actor = requireActor(db);
       if (cmd === 'approve') {
-        await orch.approve(id, approvalId, actor, note.join(' ') || null);
+        const unlock=lock(config.workspaceDir,'sandbox');
+        try { await orch.approve(id, approvalId, actor, note.join(' ') || null); } finally { unlock(); }
       } else {
         orch.reject(id, approvalId, actor, note.join(' ') || null);
       }
@@ -221,7 +248,7 @@ async function main(): Promise<void> {
     case 'resolve': {
       const [id] = args;
       if (!id) usage();
-      const r = await product().validateResolution(id, requireActor(db));
+      const r = await product().validateResolution(id, requireActor(db),args.slice(1).join(' '));
       console.log(JSON.stringify(r, null, 2));
       if (r.status !== 'validated') process.exitCode = 1;
       return;
@@ -250,9 +277,10 @@ async function main(): Promise<void> {
     default:
       usage();
   }
+  } finally {release?.();db.close();}
 }
 
-main().catch((err: unknown) => {
+if(import.meta.main) main().catch((err: unknown) => {
   if (err instanceof AuthorizationError) console.error(`denied (${err.code}): ${err.message}`);
   else console.error(err instanceof Error ? err.message : err);
   process.exitCode = 1;

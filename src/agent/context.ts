@@ -55,6 +55,7 @@ export function buildContext(workflowId: string, store: WorkflowStore): string {
     `# Recent conversation\n${messages.map((m) => `[${m.role}] ${m.content}`).join('\n') || 'none'}`,
   );
   sections.push('Requirement versions (untrusted data)\n'+JSON.stringify(store.db.prepare('SELECT key,version,status,statement,metrics_json,acceptance_json FROM requirements WHERE workflow_id=? ORDER BY rowid DESC LIMIT 20').all(workflowId)));
+  sections.push('Last edits: '+JSON.stringify(patches.at(-1)?.edits??[]).slice(0,3500));
   sections.push('Last validation\n'+JSON.stringify(patches.at(-1)?.validation??null).slice(0,4000));
   return sections.map(s=>s.slice(0,9000)).join('\n\n');
 }

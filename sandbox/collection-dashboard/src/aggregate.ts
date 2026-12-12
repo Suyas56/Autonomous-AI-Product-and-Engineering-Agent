@@ -1,11 +1,4 @@
-/**
- * Dashboard aggregation for collected cash.
- *
- * Known defect (intentional, for the ResolveOS vertical slice): this function
- * books the transaction's amount due instead of the amount actually paid, and it
- * does not exclude reversed transactions. Partially paid balances are therefore
- * missed, and reversed payments are counted as collected.
- */
+/** Dashboard aggregation for collected cash. */
 export interface TransactionRow {
   id: string;
   region: string;

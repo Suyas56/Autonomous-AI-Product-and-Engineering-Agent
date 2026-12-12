@@ -122,6 +122,7 @@ export class ProductService {
     const who = this.requireActor(actor, 'add a requirement');
     if (input.acceptance.length === 0) throw new Error('a requirement needs at least one acceptance criterion');
     if (input.metrics.length === 0) throw new Error('a requirement needs at least one measurable success metric');
+    const prior=this.requirements(workflowId).filter(r=>r.key===input.key).at(-1);
     const version = this.latestVersion(workflowId, input.key) + 1;
     this.db
       .prepare(
@@ -129,8 +130,16 @@ export class ProductService {
          VALUES (?, ?, ?, ?, ?, ?, ?, 'draft', ?)`,
       )
       .run(workflowId, input.key, version, input.statement, JSON.stringify(input.acceptance), JSON.stringify(input.metrics), JSON.stringify(input.alternatives), this.now());
+    this.store.bumpVersion(workflowId);
+    if(prior && prior.statement!==input.statement && this.author(workflowId,input.key,prior.version)!==who.id)
+      this.flagContradiction(workflowId,input.key+' v'+prior.version,input.key+' v'+version,
+        'Clarify which requirement governs: '+prior.statement+' / '+input.statement,who);
     this.audit.append(workflowId, 'requirement.added', { key: input.key, version, actorId: who.id });
     return this.requirement(workflowId, input.key, version);
+  }
+
+  private author(id:string,key:string,version:number){
+    return this.audit.list(id).find(e=>e.type==='requirement.added' && e.payload.key===key && e.payload.version===version)?.payload.actorId;
   }
 
   /** Stakeholder approval of one version. Approving a version supersedes earlier approved versions of the same key. */
@@ -140,7 +149,9 @@ export class ProductService {
     const req = this.requirement(workflowId, key, version);
     if (req.status !== 'draft') throw new Error(`requirement ${key} v${version} is ${req.status}, not a draft`);
     const wf = this.store.getWorkflow(workflowId);
-    if (wf.requestedBy === who.id) {
+    if(this.store.listConflicts(workflowId,true).length || this.latestVersion(workflowId,key)!==version)
+      throw new AuthorizationError('stale','Resolve conflicts and select the newest version');
+    if (wf.requestedBy === who.id || this.author(workflowId,key,version)===who.id) {
       this.audit.append(workflowId, 'product.denied', { action: 'approve a requirement', actorId: who.id, reason: 'requester cannot approve' });
       throw new AuthorizationError('self_approval', 'the requester cannot approve their own requirement');
     }
@@ -169,6 +180,7 @@ export class ProductService {
   /** Records two requirements that cannot both hold. It opens a conflict that a human must answer. */
   flagContradiction(workflowId: string, keyA: string, keyB: string, description: string, actor: Actor | null): void {
     const who = this.requireActor(actor, 'flag a contradiction');
+    this.store.bumpVersion(workflowId);
     const conflict = this.store.addConflict(workflowId, { factKey: `${keyA} vs ${keyB}`, factIds: [], description });
     this.audit.append(workflowId, 'requirement.contradiction', { conflictId: conflict.id, keyA, keyB, actorId: who.id });
   }
@@ -177,6 +189,7 @@ export class ProductService {
 
   createTicket(workflowId: string, input: { title: string; owner: string | null; blockedBy?: string[] }, actor: Actor | null): Ticket {
     const who = this.requireActor(actor, 'create a ticket');
+    if(input.blockedBy?.some(b=>!this.ticketExists(workflowId,b))) throw new Error('Unknown blocker');
     const id = `T${this.count(workflowId, 'tickets') + 1}`;
     const ts = this.now();
     this.db
@@ -192,6 +205,7 @@ export class ProductService {
    */
   setTicketStatus(workflowId: string, ticketId: string, status: TicketStatus, actor: Actor | null): Ticket {
     const who = this.requireActor(actor, 'update a ticket');
+    if(!TICKET_STATUSES.includes(status)) throw new Error('Invalid ticket status');
     const t = this.ticket(workflowId, ticketId);
     if (t.owner !== who.id) this.requireRole(who, ['product_manager', 'administrator'], 'update a ticket owned by someone else');
     if (status === 'in_progress' || status === 'done') {
@@ -255,26 +269,38 @@ export class ProductService {
    * on the real sandbox, no conflict is open, every requirement is approved, and no ticket is unfinished.
    * The result is recorded. A failed validation never marks the workflow complete.
    */
-  async validateResolution(workflowId: string, actor: Actor | null): Promise<ResolutionRecord> {
+  async validateResolution(workflowId: string, actor: Actor | null, observation?:string): Promise<ResolutionRecord> {
     const who = this.requireActor(actor, 'validate a resolution');
     const checks: ResolutionCheck[] = [];
     const patches = this.store.listPatches(workflowId);
     const latest = patches.at(-1);
+    const kind=this.store.listClassifications(workflowId).at(-1)?.kind;
+    const workflow=this.store.getWorkflow(workflowId);
+    checks.push({name:'investigation_completed',ok:workflow.status==='completed',detail:workflow.status});
+    if(!latest && kind && ['feature','enhancement','config_operational','compliance_restriction','duplicate'].includes(kind)){
+      this.requireRole(who,['product_manager','administrator','compliance','finance_ops'],'attest a non-code outcome');
+      const product=['feature','enhancement'].includes(kind);
+      const trace=product?this.listTickets(workflowId).length>0 && this.requirements(workflowId).length>0:this.store.listEvidence(workflowId).length>0;
+      checks.push({name:'delivery_record',ok:trace,detail:product?'Requires requirements and tickets':'Requires investigation evidence'});
+      checks.push({name:'observed_outcome',ok:!!observation?.trim(),detail:observation?.trim()||'Missing stakeholder observation'});
+    } else {
     checks.push({ name: 'patch_applied', ok: latest?.status === 'applied', detail: latest ? `${latest.id} is ${latest.status}` : 'no patch proposed' });
 
     const suite = await runTestSuite(this.sandboxRoot);
     checks.push({ name: 'regression_suite', ok: suite.ok, detail: `${suite.passed} passed, ${suite.failed} failed` });
 
+    }
     const openConflicts = this.store.listConflicts(workflowId, true);
     checks.push({ name: 'no_open_conflicts', ok: openConflicts.length === 0, detail: `${openConflicts.length} open` });
 
-    const reqs = this.currentRequirements(workflowId);
+    const reqs = this.requirements(workflowId).filter(r=>r.version===this.latestVersion(workflowId,r.key));
     const unapproved = reqs.filter((r) => r.status !== 'approved').map((r) => r.key);
     checks.push({ name: 'requirements_approved', ok: unapproved.length === 0, detail: unapproved.length ? `unapproved: ${unapproved.join(', ')}` : `${reqs.length} approved or none required` });
 
     const unfinished = this.listTickets(workflowId).filter((t) => t.status !== 'done');
     checks.push({ name: 'tickets_done', ok: unfinished.length === 0, detail: unfinished.length ? `unfinished: ${unfinished.map((t) => t.id).join(', ')}` : 'all done' });
 
+    checks.push({name:'no_pending_followups',ok:this.pendingFollowups(workflowId).length===0,detail:'Complete outstanding follow-ups'});
     const ok = checks.every((c) => c.ok);
     const version = this.count(workflowId, 'resolutions') + 1;
     this.db
@@ -294,6 +320,9 @@ export class ProductService {
     }
     const latest = this.latestResolution(workflowId);
     if (!latest || latest.status !== 'validated') throw new Error('only a validated resolution can be confirmed');
+    const events=this.audit.list(workflowId);
+    const validated=events.findLast(e=>e.type==='resolution.validated');
+    if(!validated || events.some(e=>e.seq>validated.seq && /^(ticket\.|requirement\.|followup\.|conflict\.|patch\.|step\.)/.test(e.type))) throw new AuthorizationError('stale','Delivery changed, validate again');
     this.db.prepare("INSERT INTO resolutions (workflow_id, version, status, checks_json, actor_id, created_at) VALUES (?, ?, 'confirmed', ?, ?, ?)")
       .run(workflowId, latest.version + 1, JSON.stringify(latest.checks), who.id, this.now());
     this.audit.append(workflowId, 'resolution.confirmed', { version: latest.version + 1, actorId: who.id });
@@ -316,7 +345,8 @@ export class ProductService {
     this.db.prepare("UPDATE tickets SET status = 'reopened', updated_at = ? WHERE workflow_id = ? AND status = 'done'").run(this.now(), workflowId);
     this.db.prepare("INSERT INTO resolutions (workflow_id, version, status, checks_json, actor_id, created_at) VALUES (?, ?, 'reopened', ?, ?, ?)")
       .run(workflowId, (latest?.version ?? 0) + 1, JSON.stringify([{ name: 'reopened', ok: false, detail: reason }]), who.id, this.now());
-    this.store.updateWorkflow(workflowId, { status: 'running', escalationReason: null });
+    this.store.addMessage(workflowId,'user','Reopened: '+reason);
+    this.store.updateWorkflow(workflowId, { status: 'running', escalationReason: null, consecutiveFailures:0 });
     this.addFollowup(workflowId, `Investigate reopened resolution: ${reason}`, null, who);
     this.audit.append(workflowId, 'resolution.reopened', { reason, actorId: who.id });
   }

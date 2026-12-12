@@ -261,6 +261,10 @@ export class Orchestrator {
     store.bumpVersion(workflowId);
     for (const cid of d.resolveConflicts) store.resolveConflict(workflowId, cid);
 
+    if(d.conflict && !store.listConflicts(workflowId,true).some(c=>c.factKey===d.conflict!.key)){
+      const c=store.addConflict(workflowId,{factKey:d.conflict.key,factIds:[],description:d.conflict.positions.join(' / ')});
+      this.audit.append(workflowId,'conflict.opened',{conflictId:c.id,factKey:c.factKey});
+    }
     for (const f of d.facts) {
       const conflictingIds: string[] = [];
       for (const old of store.listFacts(workflowId).filter((x) => x.key === f.key)) {
@@ -311,8 +315,13 @@ export class Orchestrator {
           ...this.store.listQuestions(workflowId).map((q) => q.field),
           ...this.store.listFacts(workflowId).map((f) => f.key),
         ]);
-        const fresh = [...new Map(action.questions.filter((q) => !known.has(q.field)).map((q) => [q.field, q])).values()];
-        const redundant = action.questions.filter((q) => known.has(q.field)).map((q) => q.field);
+        const normalize=(s:string)=>s.toLowerCase().replace(/[^a-z0-9]+/g,'');
+        const asked=new Set(this.store.listQuestions(workflowId).map(q=>normalize(q.text)));
+        const redundant:string[]=[];
+        const fresh=action.questions.filter(q=>{
+          if(known.has(q.field)||asked.has(normalize(q.text))){redundant.push(q.field);return false;}
+          asked.add(normalize(q.text));known.add(q.field);return true;
+        });
         if (redundant.length > 0) this.audit.append(workflowId, 'question.redundant', { fields: redundant });
         if (fresh.length === 0) return { kind: 'ok' };
 
@@ -387,6 +396,10 @@ export class Orchestrator {
   private async proposePatch(workflowId: string, d: AgentDecision, action: Extract<AgentDecision['action'], { type: 'propose_patch' }>): Promise<StepOutcome> {
     const { config } = this.deps;
     const wf = this.store.getWorkflow(workflowId);
+    if(!this.store.listEvidence(workflowId).some(e=>e.tool==='run_tests' && /[1-9]\d* failed/.test(e.summary)))
+      return {kind:'failed',reason:'Reproduce a failing regression with run_tests before proposing a patch'};
+    if(this.store.listClassifications(workflowId).at(-1)?.kind==='compliance_restriction')
+      return {kind:'failed',reason:'Compliance restrictions require human review, no code change'};
     const hyp = this.store.listHypotheses(workflowId).find((h) => h.id === action.hypothesisId);
     const verdict = authorizePatch({
       targetFile: action.targetFile,
@@ -442,6 +455,10 @@ export class Orchestrator {
     });
     this.audit.append(workflowId, 'patch.validated', { patchId: patch.id, ok: shadow.ok, error: shadow.error ?? null });
 
+    if(!shadow.ok && wf.patchAttempts+1>=config.limits.maxPatchAttempts){
+      this.escalate(workflowId,'Patch attempt limit reached. Last validation: '+shadow.error+'. Review the failed tests, evidence and hypotheses.');
+      return {kind:'paused',status:'escalated'};
+    }
     if (!shadow.ok) return { kind: 'failed', reason: `patch ${patch.id} failed validation: ${shadow.error ?? 'unknown'}` };
 
     const approval = this.store.addApproval(workflowId, {

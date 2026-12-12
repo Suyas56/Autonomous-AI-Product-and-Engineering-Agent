@@ -74,6 +74,7 @@ export class OrgMemory {
 }
 
 function excerptFor(body: string, terms: string[]): string {
+  if(body.length<=1400)return body;
   const paragraphs = body.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
   const best = paragraphs
     .map((p) => ({ p, n: tokenize(p).filter((t) => terms.includes(t)).length }))

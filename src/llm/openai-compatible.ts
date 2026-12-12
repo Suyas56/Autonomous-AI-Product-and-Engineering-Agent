@@ -36,7 +36,7 @@ export class OpenAICompatibleProvider implements LLMProvider {
     for (let i=0; i<3; i++) {
       const call = {ms:0,status:0,tokens:null as number|null,prompt:null as number|null,completion:null as number|null};
       const start = Date.now();
-      let wait = 500 * 2**i;
+      let wait = 1500 * 2**i;
       try {
         const response = await fetch(url, {
           method:'POST', redirect:'error',
@@ -58,6 +58,7 @@ export class OpenAICompatibleProvider implements LLMProvider {
         const delay=Number(response.headers.get('retry-after'))*1000;
         if(delay>10000 || (response.status<500 && ![408,429].includes(response.status))) break;
         if(delay>0) wait=delay;
+        else if(response.status===429) wait=7000;
       } catch {
         // Never include provider response bodies, request headers or URLs in workflow logs.
       } finally {

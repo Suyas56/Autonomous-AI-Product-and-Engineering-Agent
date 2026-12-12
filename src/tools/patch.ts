@@ -1,3 +1,4 @@
+import { trusted } from './trusted.ts';
 import { review } from './review.ts';
 import { resolveSandboxPath } from './source.ts';
 import { readdirSync, lstatSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -7,6 +8,7 @@ import { runTestSuite, type TestRunResult } from './test-runner.ts';
 import { sha256 } from './registry.ts';
 
 export function patchTarget(root:string, file:string) {
+  if(file!=='src/aggregate.ts' && !Object.hasOwn(trusted,file))throw new Error('Target not included in registered suite');
   const target = resolveSandboxPath(root,file);
   if (!/^src\/[a-zA-Z0-9_-]+\.[jt]s$/.test(file) || !readdirSync(path.join(root,'src')).includes(path.basename(file)) ||
       lstatSync(path.join(root,'src')).isSymbolicLink() || lstatSync(path.join(root,file)).isSymbolicLink() ||

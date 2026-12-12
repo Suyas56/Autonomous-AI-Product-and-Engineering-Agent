@@ -1,0 +1,23 @@
+import {z} from 'zod';
+import {TICKET_STATUSES} from './product/product.ts';
+const text=z.string().trim().min(1).max(4000);
+const key=text.max(100);
+const list=z.array(text.max(500)).max(12);
+const empty=z.strictObject({});
+const review=z.strictObject({approvalId:key,note:text.optional()});
+export const intake=z.strictObject({problem:text});
+export const commands={
+  run:empty, answer:z.strictObject({text}), approve:review, reject:review,
+  prd:empty, requirement:z.strictObject({key,statement:text,acceptance:list.min(1),metrics:list.min(1),alternatives:list.default([])}),
+  sign:z.strictObject({key,version:z.number().int().positive()}),
+  conflict:z.strictObject({keyA:key,keyB:key,description:text}),
+  settle:z.strictObject({conflictId:key,text}),
+  ticket:z.strictObject({title:text,owner:key,blockedBy:z.array(key).max(20).default([])}),
+  status:z.strictObject({ticketId:key,status:z.enum(TICKET_STATUSES)}),
+  followup:z.strictObject({text,dueAt:z.iso.datetime().optional()}),
+  done:z.strictObject({followupId:key}),update:z.strictObject({text}),
+  resolve:z.strictObject({observation:text.optional()}),confirm:empty,reopen:z.strictObject({reason:text})
+};
+export type Actions = {[K in keyof typeof commands]:z.input<(typeof commands)[K]>};
+export type ResponseBody<T>={data:T}|{error:{code:string,message:string}};
+export type CaseView=ReturnType<typeof import('./server.ts').snapshot>;

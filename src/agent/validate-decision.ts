@@ -49,6 +49,7 @@ export function validateDecision(raw: unknown, ctx: ValidationContext): Validati
 
   const humanHasReplied = store.hasUserMessageAfter(workflowId, 0);
 
+  if(d.conflict && d.action.type!=='ask_user')errors.push('A conflict must include a clarification question');
   const factKeys = new Set<string>();
   d.facts.forEach((f, i) => {
     const where = `facts[${i}] (${f.key})`;

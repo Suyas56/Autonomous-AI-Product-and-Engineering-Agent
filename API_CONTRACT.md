@@ -1,13 +1,6 @@
-# ResolveOS API contract
+# ResolveOS HTTP v1
 
-There is **no HTTP server** in this build. The engine is a TypeScript module set with a CLI in front of it.
-A frontend should either (a) run the CLI as a subprocess and parse its output, or (b) import the
-modules directly from a Bun/Node server and expose the operations below as HTTP routes. Option (b) is
-recommended. The operation names, inputs, and error codes below are the contract either way.
-
-Every write operation needs an **authenticated actor**. Pass the seeded token as `RESOLVEOS_TOKEN` (CLI)
-or resolve it with `authenticate(db, token)` from `src/security/actors.ts` (server). Never accept a
-display name as identity.
+Run `npm start`. The same-origin console uses `/api` and `Authorization: Bearer <token>`. JSON success wraps `data`, failures wrap `error` with `code` and `message`. Use `src/contract.ts` for typed request bodies, `CaseView` and response envelopes. `GET /api/contract` provides JSON Schemas. Read `GET /api/me`, `/api/cases`, `/api/cases/{id}`, `/api/knowledge?q=...`, `/api/evaluations` and `/api/audit`. Create via `POST /api/cases` with `{"problem":"..."}`. Send JSON to `POST /api/cases/{id}/{action}`. Poll detail every 2 seconds during a run. Start, answer, approve, reject and run continue until a pause. No token in URLs.
 
 ## Identity and roles
 
@@ -61,15 +54,15 @@ Audited denials: `approval.denied`, `product.denied`.
 | `completed` | Agent finished | `prd`, `resolve`, `confirm`, or `reopen` |
 | `escalated` | Limits hit or unrecoverable failure | human handoff |
 
-Patch status (`patch.status`): `proposed` → `validated` → `applied`, or `failed_validation`, `rejected`, `stale`.
+Patch status (`patch.status`): `proposed` â†’ `validated` â†’ `applied`, or `failed_validation`, `rejected`, `stale`.
 
-Approval status: `pending` → `approved` | `rejected` | `expired`.
+Approval status: `pending` â†’ `approved` | `rejected` | `expired`.
 
 Resolution status (`resolutions.status`): `validated` | `failed` | `confirmed` | `reopened`.
 
 Ticket status: `open` | `in_progress` | `blocked` | `done` | `reopened`.
 
-Requirement status: `draft` → `approved` → `superseded`.
+Requirement status: `draft` â†’ `approved` â†’ `superseded`.
 
 ## Operations
 
@@ -79,9 +72,9 @@ Each row is a CLI command and the matching module call. `actor` is always the au
 
 | CLI | Module call | Input | Output |
 |---|---|---|---|
-| `start <problem…>` | `orchestrator.start(problem, actor)` then `orchestrator.run(id)` | free-text problem | workflow summary |
+| `start <problemâ€¦>` | `orchestrator.start(problem, actor)` then `orchestrator.run(id)` | free-text problem | workflow summary |
 | `status <id>` | `summarize()` in `src/cli.ts` (reads `store.getWorkflow`, `store.pendingApproval`, etc.) | workflow id | status, facts, hypotheses, questions, patches, approvals |
-| `answer <id> <text…>` | `orchestrator.answer(id, text, actor)` then `run` | human reply | workflow summary |
+| `answer <id> <textâ€¦>` | `orchestrator.answer(id, text, actor)` then `run` | human reply | workflow summary |
 | `run <id>` | `orchestrator.run(id)` | workflow id | summary after the loop stops |
 | `audit [id]` | `AuditLog.list(id)` + `AuditLog.verify()` | optional id | event lines, `audit chain: intact` or `BROKEN at seq N` |
 
@@ -92,22 +85,22 @@ workflow and audits `workflow.duplicate_submitted`.
 
 | CLI | Module call | Input | Output |
 |---|---|---|---|
-| `approve <id> <approvalId> [note…]` | `orchestrator.approve(id, approvalId, actor, note)` | approval id | patch applied, suite re-run, status |
-| `reject <id> <approvalId> [note…]` | `orchestrator.reject(...)` | approval id | workflow back to `running` |
+| `approve <id> <approvalId> [noteâ€¦]` | `orchestrator.approve(id, approvalId, actor, note)` | approval id | patch applied, suite re-run, status |
+| `reject <id> <approvalId> [noteâ€¦]` | `orchestrator.reject(...)` | approval id | workflow back to `running` |
 
-Approval checks, in order: authenticated → approval pending → not stale → actor is not the requester →
-actor role matches the file's required approver → patch hash equals the validated hash. On apply, the
+Approval checks, in order: authenticated â†’ approval pending â†’ not stale â†’ actor is not the requester â†’
+actor role matches the file's required approver â†’ patch hash equals the validated hash. On apply, the
 suite re-runs and the file is restored if it fails.
 
 ### Requirements, tickets, follow-ups (product)
 
 | CLI | Module call | Input | Rules |
 |---|---|---|---|
-| `req-add <id> <key> <statement> <acc,…> <metrics,…> [alts,…]` | `product.addRequirement` | comma lists | acceptance and metrics required; creates a new version as `draft` |
+| `req-add <id> <key> <statement> <acc,â€¦> <metrics,â€¦> [alts,â€¦]` | `product.addRequirement` | comma lists | acceptance and metrics required; creates a new version as `draft` |
 | `req-approve <id> <key> <version>` | `product.approveRequirement` | version number | `product_manager`, `finance_ops`, `compliance`, or `administrator`; requester cannot; engineer cannot |
-| `ticket-add <id> <title> [owner] [blockers,…]` | `product.createTicket` | | status `open`; cannot start while a blocker is open |
+| `ticket-add <id> <title> [owner] [blockers,â€¦]` | `product.createTicket` | | status `open`; cannot start while a blocker is open |
 | `ticket-status <id> <ticketId> <status>` | `product.setTicketStatus` | ticket status | |
-| `followup-add <id> <text…>` | `product.addFollowup` | | status pending |
+| `followup-add <id> <textâ€¦>` | `product.addFollowup` | | status pending |
 | `followup-done <id> <followupId>` | `product.completeFollowup` | | |
 | `product <id>` | `productSummary(id)` | | JSON: workflow, requirements, tickets, followups, latestResolution, prdVersions |
 
@@ -122,7 +115,7 @@ Requester updates: `product.requesterUpdate(id, text, actor)` (audit `requester.
 |---|---|---|
 | `resolve <id>` | `product.validateResolution(id, actor)` | Runs the real regression suite. Passes only if: patch applied, no open conflicts, requirements approved, all tickets done. Writes a `resolutions` row. |
 | `confirm <id>` | `product.confirmResolution(id, actor)` | Requester only. Needs a validated resolution. |
-| `reopen <id> <reason…>` | `product.reopen(id, reason, actor)` | Only when the case is `completed` or `escalated`. Sets tickets to `reopened`, adds a follow-up. |
+| `reopen <id> <reasonâ€¦>` | `product.reopen(id, reason, actor)` | Only when the case is `completed` or `escalated`. Sets tickets to `reopened`, adds a follow-up. |
 
 `resolve` output (JSON):
 
@@ -172,21 +165,3 @@ Example:
 
 Payloads always include `actorId` when a human acted.
 
-## Evaluation results
-
-| Suite | Command | Result (this build) |
-|---|---|---|
-| Typecheck | `npm run typecheck` | exit 0 |
-| Engine tests (scripted model) | `npm test` | **40 pass, 0 fail** |
-| Sandbox suite, seeded defect in place | `cd sandbox/collection-dashboard && node --test test/*.test.ts` | 5 pass, 3 fail (intended) |
-| Sandbox suite, with `data/reviews/collection-fix.diff` applied to a copy | same, in `/tmp` copy | 8 pass, 0 fail |
-| Live model eval | `LLM_API_KEY=… npm run eval:live` | **not run.** No key in the build environment. |
-
-The live eval runs only the seeded defect. Scenarios 1–4 have no live evaluation.
-
-## Frontend build notes
-
-- Put the engine behind routes that map 1:1 to the operations above. Do not reimplement the rules in the UI.
-- Show `denied (<code>)` as a visible refusal, not a generic error.
-- Poll `status` or `summary` for `running`. Do not poll for `awaiting_*`; those states are stable.
-- Render the audit list from `audit(id)`; show the chain verdict next to it.
