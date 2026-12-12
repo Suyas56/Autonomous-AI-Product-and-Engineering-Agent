@@ -37,10 +37,23 @@ export const SUITE_FILES = [
   'test/dialer.test.ts',
 ];
 
-export function runTestSuite(
+export function runTestSuite(cwd:string,timeoutMs=30_000,extraEnv:Record<string,string>={}) {
+  return runRegistered(cwd,timeoutMs,extraEnv);
+}
+
+// Supply only the rows read by the service. This fixed probe shares the regression isolation boundary.
+export async function measureDashboard(cwd:string, rows:unknown[]) {
+  const run=await runRegistered(cwd,15000,{},rows);
+  const line=/^# OBSERVATION (\{.*\})$/m.exec(run.output)?.[1];
+  if (!run.ok || !line) throw new Error('Dashboard measurement failed in isolation');
+  return JSON.parse(line) as unknown;
+}
+
+function runRegistered(
   cwd: string,
   timeoutMs = 120_000,
-  extraEnv: Record<string, string> = {},
+  extraEnv: Record<string, string>,
+  observation?:unknown[],
 ): Promise<TestRunResult> {
   if (!existsSync(path.join(cwd, 'test'))) {
     return Promise.reject(new Error(`no test directory under ${cwd}`));
@@ -62,6 +75,17 @@ export function runTestSuite(
     if (!docker && process.env.RESOLVEOS_RUNNER && process.env.RESOLVEOS_RUNNER !== 'wasm')
       throw new Error('Unknown runner');
     stage(cwd, dir, docker);
+    if(observation){
+      writeFileSync(path.join(dir,'rows.json'),JSON.stringify(observation));
+      writeFileSync(path.join(dir,'test/observe.test.ts'),`
+        import { test } from 'node:test';
+        import { readFileSync } from 'node:fs';
+        import { summarizeCollections } from '../src/aggregate.ts';
+        test('measure the visible ledger',()=>{
+          const result=summarizeCollections(JSON.parse(readFileSync('rows.json','utf8')));
+          console.log('OBSERVATION '+JSON.stringify(result));
+        });`);
+    }
     if (docker && process.platform !== 'win32') chmodSync(dir, 0o755);
   } catch (e) {
     rmSync(dir, { recursive: true, force: true });
@@ -74,7 +98,7 @@ export function runTestSuite(
       output: 'Isolation refused: ' + (e as Error).message,
     });
   }
-  const suite = ['--test', '--test-reporter=tap', ...SUITE_FILES];
+  const suite = ['--test', '--test-reporter=tap', ...(observation?['test/observe.test.ts']:SUITE_FILES)];
   const args = docker
     ? [
         'run',
@@ -123,7 +147,7 @@ export function runTestSuite(
         // Result validation: unparsable output or a disagreement with the exit code is never a pass.
         const consistent = parsed && (exitCode === 0) === (failed === 0);
         resolve({
-          ok: consistent && failed === 0 && passed === 8 && !timedOut,
+          ok: consistent && failed === 0 && passed === (observation?1:8) && !timedOut,
           passed: parsed ? passed : 0,
           failed: parsed ? failed : 0,
           exitCode,

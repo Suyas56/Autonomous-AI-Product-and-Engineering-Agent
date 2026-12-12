@@ -1,3 +1,5 @@
+import { readFileSync,existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import type { Actor, Role } from '../security/actors.ts';
 import { AuthorizationError } from '../security/actors.ts';
@@ -189,13 +191,15 @@ export class ProductService {
 
   createTicket(workflowId: string, input: { title: string; owner: string | null; blockedBy?: string[] }, actor: Actor | null): Ticket {
     const who = this.requireActor(actor, 'create a ticket');
+    const release=this.prdReview(workflowId);
+    if(release && !release.approvedBy) throw new AuthorizationError('stale','Approve the current PRD before creating tickets');
     if(input.blockedBy?.some(b=>!this.ticketExists(workflowId,b))) throw new Error('Unknown blocker');
     const id = `T${this.count(workflowId, 'tickets') + 1}`;
     const ts = this.now();
     this.db
       .prepare("INSERT INTO tickets (workflow_id, id, title, owner, status, blocked_by_json, created_at, updated_at) VALUES (?, ?, ?, ?, 'open', ?, ?, ?)")
       .run(workflowId, id, input.title, input.owner, JSON.stringify(input.blockedBy ?? []), ts, ts);
-    this.audit.append(workflowId, 'ticket.created', { ticketId: id, owner: input.owner, actorId: who.id });
+    this.audit.append(workflowId, 'ticket.created', { ticketId:id, owner:input.owner, actorId:who.id, prdVersion:release?.version, prdHash:release?.sha256 });
     return this.ticket(workflowId, id);
   }
 
@@ -209,6 +213,8 @@ export class ProductService {
     const t = this.ticket(workflowId, ticketId);
     if (t.owner !== who.id) this.requireRole(who, ['product_manager', 'administrator'], 'update a ticket owned by someone else');
     if (status === 'in_progress' || status === 'done') {
+      const review=this.prdReview(workflowId);
+      if(review && (!review.approvedBy || review.staleTickets.includes(ticketId)))throw new AuthorizationError('stale','Review ticket against the approved PRD');
       const open = t.blockedBy.filter((b) => this.ticketExists(workflowId, b) && this.ticket(workflowId, b).status !== 'done');
       if (open.length > 0) throw new Error(`ticket ${ticketId} is blocked by ${open.join(', ')}`);
     }
@@ -297,6 +303,8 @@ export class ProductService {
     const unapproved = reqs.filter((r) => r.status !== 'approved').map((r) => r.key);
     checks.push({ name: 'requirements_approved', ok: unapproved.length === 0, detail: unapproved.length ? `unapproved: ${unapproved.join(', ')}` : `${reqs.length} approved or none required` });
 
+    const review=this.prdReview(workflowId);
+    if(review)checks.push({name:'prd_review',ok:!!review.approvedBy && !review.staleTickets.length,detail:'Current PRD and ticket alignment'});
     const unfinished = this.listTickets(workflowId).filter((t) => t.status !== 'done');
     checks.push({ name: 'tickets_done', ok: unfinished.length === 0, detail: unfinished.length ? `unfinished: ${unfinished.map((t) => t.id).join(', ')}` : 'all done' });
 
@@ -322,7 +330,7 @@ export class ProductService {
     if (!latest || latest.status !== 'validated') throw new Error('only a validated resolution can be confirmed');
     const events=this.audit.list(workflowId);
     const validated=events.findLast(e=>e.type==='resolution.validated');
-    if(!validated || events.some(e=>e.seq>validated.seq && /^(ticket\.|requirement\.|followup\.|conflict\.|patch\.|step\.)/.test(e.type))) throw new AuthorizationError('stale','Delivery changed, validate again');
+    if(!validated || events.some(e=>e.seq>validated.seq && /^(ticket\.|prd\.|requirement\.|followup\.|conflict\.|patch\.|step\.)/.test(e.type))) throw new AuthorizationError('stale','Delivery changed, validate again');
     this.db.prepare("INSERT INTO resolutions (workflow_id, version, status, checks_json, actor_id, created_at) VALUES (?, ?, 'confirmed', ?, ?, ?)")
       .run(workflowId, latest.version + 1, JSON.stringify(latest.checks), who.id, this.now());
     this.audit.append(workflowId, 'resolution.confirmed', { version: latest.version + 1, actorId: who.id });
@@ -367,12 +375,12 @@ export class ProductService {
   // ---- PRD versions --------------------------------------------------------------------------
 
   /** Records a generated PRD as the next version. Each version keeps the hash of its Markdown. */
-  recordPrdVersion(workflowId: string, paths: { jsonPath: string; markdownPath: string; sha256: string }): PrdVersion {
+  recordPrdVersion(workflowId: string, paths: { jsonPath: string; markdownPath: string; sha256: string },author?:Actor): PrdVersion {
     const version = this.count(workflowId, 'prd_versions') + 1;
     this.db
       .prepare('INSERT INTO prd_versions (workflow_id, version, sha256, markdown_path, json_path, created_at) VALUES (?, ?, ?, ?, ?, ?)')
       .run(workflowId, version, paths.sha256, paths.markdownPath, paths.jsonPath, this.now());
-    this.audit.append(workflowId, 'prd.versioned', { version, sha256: paths.sha256 });
+    this.audit.append(workflowId, 'prd.versioned', { version, sha256: paths.sha256,actorId:author?.id });
     return this.prdVersions(workflowId).at(-1)!;
   }
 
@@ -385,6 +393,41 @@ export class ProductService {
       jsonPath: str(r.json_path),
       createdAt: str(r.created_at),
     }));
+  }
+
+  // Approval and ticket links are derived from the same append-only history as the case.
+  prdReview(id:string) {
+    const doc=this.prdVersions(id).at(-1);
+    if(!doc)return null;
+    const events=this.audit.list(id);
+    const draft=events.findLast(e=>e.type==='prd.versioned');
+    const changed=events.some(e=>e.seq>(draft?.seq??0) && ['requirement.added','requirement.contradiction','conflict.opened','conflict.resolved','user.answered','resolution.reopened'].includes(e.type));
+    const intact=existsSync(doc.markdownPath) && createHash('sha256').update(readFileSync(doc.markdownPath)).digest('hex')===doc.sha256;
+    const open=this.store.listConflicts(id,true).length>0;
+    const approved=events.findLast(e=>e.type==='prd.approved' && e.payload.version===doc.version && e.payload.sha256===doc.sha256);
+    const approvedBy=!changed && intact && !open ? approved?.payload.actorId as string|undefined : undefined;
+    const staleTickets=this.listTickets(id).filter(ticket=>!approvedBy || !events.some(e=>
+      ['ticket.created','ticket.aligned'].includes(e.type) && e.payload.ticketId===ticket.id &&
+      e.payload.prdVersion===doc.version && e.payload.prdHash===doc.sha256)).map(t=>t.id);
+    return {version:doc.version,sha256:doc.sha256,author:draft?.payload.actorId??this.store.getWorkflow(id).requestedBy,
+      approvedBy:approvedBy??null,changed,intact,open,staleTickets};
+  }
+
+  reviewDocument(id:string,version:number,hash:string,actor:Actor|null,ticketId?:string) {
+    const who=this.requireActor(actor,'review a PRD');
+    this.requireRole(who,['product_manager','administrator'],'review a PRD');
+    const doc=this.prdReview(id);
+    if(!doc||doc.version!==version||doc.sha256!==hash||!doc.intact||doc.changed||doc.open)
+      throw new AuthorizationError('stale','Resolve conflicts and review the latest unchanged PRD');
+    if(ticketId){
+      if(!doc.approvedBy||!doc.staleTickets.includes(ticketId))throw new AuthorizationError('stale','Only outdated tickets can be aligned');
+      this.audit.append(id,'ticket.aligned',{ticketId,actorId:who.id,prdVersion:version,prdHash:hash});
+      return;
+    }
+    if(who.id===doc.author || who.id===this.store.getWorkflow(id).requestedBy)
+      throw new AuthorizationError('self_approval','A different stakeholder must review this document');
+    if(doc.approvedBy)throw new AuthorizationError('replay','PRD already approved');
+    this.audit.append(id,'prd.approved',{version,sha256:hash,actorId:who.id});
   }
 
   // ---- helpers -------------------------------------------------------------------------------

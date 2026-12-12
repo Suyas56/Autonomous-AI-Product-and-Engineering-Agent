@@ -58,6 +58,8 @@ test('HTTP intake, ownership, concurrent run rejection, JSON contract, answer an
   const route = 'cases/' + created.data.workflow.id;
   assert.equal((await call(route)).status, 403);
   assert.equal((await call('cases')).data.length, 0);
+  assert.equal((await call('workspace')).data.cases.length,0);
+  assert.equal((await call('workspace',undefined,'engineer')).data.cases.length,1);
   assert.equal((await call(route + '/run', {}, 'engineer')).error.code, 'busy');
   release(
     decision({
@@ -380,4 +382,51 @@ test('classification revision must cite known evidence', async () => {
   await a.run(w.id);
   assert.equal(a.store.listClassifications(w.id).length, 1);
   assert.match(a.store.listDecisions(w.id)[1]!.rejectionReason!, /E77/);
+});
+
+test('PRD approval binds actor, version, document bytes and downstream tickets',()=>{
+ const e=makeEngine([]),a=e.orchestrator;
+ const requester=actor(e.db,'requester'),pm=actor(e.db,'product-manager'),admin=actor(e.db,'administrator');
+ const {id}=a.start('Templates for CRM notes',requester);
+ const p=new ProductService(e.db,a.store,a.audit,e.sandboxRoot);
+ const file=path.join(e.sandboxRoot,'draft.md');
+ const draft=(text:string)=>{
+   writeFileSync(file,text);
+   return p.recordPrdVersion(id,{markdownPath:file,jsonPath:'draft.json',sha256:sha256(text)},pm)
+ };
+ const r=draft('Template');
+ const create=()=>p.createTicket(id,{title:'Add CRM template',owner:'engineer'},pm);
+ assert.throws(create,/Approve/);
+ assert.throws(()=>p.reviewDocument(id,1,r.sha256,pm),/different stakeholder/);
+ assert.throws(()=>p.reviewDocument(id,1,'bad',admin),/latest/);
+ p.reviewDocument(id,1,r.sha256,admin);
+ assert.throws(()=>p.reviewDocument(id,1,r.sha256,admin),/already/);
+ const ticket=create();
+ const next=draft('New scope');
+ assert.throws(()=>p.setTicketStatus(id,ticket.id,'done',pm),/Review/);
+ p.reviewDocument(id,2,next.sha256,admin);
+ assert.deepEqual(p.prdReview(id)?.staleTickets,[ticket.id]);
+ p.reviewDocument(id,2,next.sha256,admin,ticket.id);
+ assert.equal(p.setTicketStatus(id,ticket.id,'done',pm).status,'done');
+ writeFileSync(file,'unapproved edits');
+ assert.equal(p.prdReview(id)?.approvedBy,null);
+ assert.throws(create,/Approve/);
+});
+
+test('collections reconciles the isolated dashboard and synthetic data by region',async()=>{
+ const e=makeEngine([]);
+ const {trusted}=await import('../src/tools/trusted.ts');
+ for(const file of ['src/db.ts','scripts/seed.ts'] as const)
+   assert.equal(sha256(readFileSync(path.join(e.sandboxRoot,file),'utf8')),trusted[file]);
+ const {seedDatabase}=await import('../sandbox/collection-dashboard/scripts/seed.ts');
+ seedDatabase(path.join(e.sandboxRoot,'data/collections.db'));
+ const {reconcile}=await import('../src/tools/collections.ts');
+ const data=await reconcile(e.sandboxRoot);
+ assert.equal(data.rows.length,400);
+ assert.equal(data.reported,12279724);
+ assert.equal(data.ledger,13985321);
+ assert.equal(data.regions.reduce((n,r)=>n+r.reported,0),data.reported);
+ const file=path.join(e.sandboxRoot,'src/aggregate.ts');
+ writeFileSync(file,readFileSync(file,'utf8').replace(FIX_EDITS[0]!.search,FIX_EDITS[0]!.replace));
+ assert.equal((await reconcile(e.sandboxRoot)).reported,data.ledger);
 });

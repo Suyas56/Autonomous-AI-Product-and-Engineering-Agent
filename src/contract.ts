@@ -14,6 +14,7 @@ export const commands = {
   approve: review,
   reject: review,
   prd: empty,
+  reviewprd:z.strictObject({version:z.number().int().positive(),sha256:z.string().regex(/^[a-f0-9]{64}$/),ticketId:key.optional()}),
   requirement: z.strictObject({
     key,
     statement: text,

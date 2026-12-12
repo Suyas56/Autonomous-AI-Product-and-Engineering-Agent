@@ -1,3 +1,4 @@
+import {reconcile} from './tools/collections.ts';
 import { createServer, type IncomingMessage } from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
@@ -33,6 +34,7 @@ export function snapshot(agent: Orchestrator, p: ProductService, id: string) {
     conflicts: s.listConflicts(id),
     tickets: p.listTickets(id),
     followups: p.followups(id),
+    review:p.prdReview(id),
     resolution: p.latestResolution(id),
     audit: agent.audit.list(id),
     integrity: agent.audit.verify(),
@@ -102,7 +104,7 @@ export function server(config: AppConfig = loadConfig(), provider?: LLMProvider)
     try {
       const url = new URL(req.url ?? '/', 'http://localhost');
       const route = url.pathname;
-      if (req.method === 'GET' && ['/', '/console.js', '/console.css'].includes(route)) {
+      if (req.method === 'GET' && ['/', '/console.js', '/workspace.js', '/views.js', '/console.css'].includes(route)) {
         const file = route === '/' ? 'index.html' : route.slice(1);
         const content = readFileSync(path.join(import.meta.dirname, '../console', file));
         res.writeHead(200, {
@@ -123,6 +125,23 @@ export function server(config: AppConfig = loadConfig(), provider?: LLMProvider)
         access(s.getWorkflow(id), actor, op ?? 'read');
       }
       if (req.method === 'GET') {
+        if(route==='/api/collections'){
+          limit('collections',12);
+          const release=lock(config.workspaceDir,'sandbox');
+          try{return ok(await reconcile(config.sandboxRoot));}
+          catch{throw new HttpError(503,'Unable to measure dashboard. Check seed data and runner.');}
+          finally{release();}
+        }
+        if(route==='/api/workspace'){
+          const cases=s.listWorkflows().filter(w=>visible(w,actor)).reverse().map(w=>{
+            const review=p.prdReview(w.id);
+            return { ...w,review,approval:s.pendingApproval(w.id),questions:s.listQuestions(w.id).filter(q=>q.status==='open'),
+              tickets:p.listTickets(w.id),followups:p.pendingFollowups(w.id),conflicts:s.listConflicts(w.id,true),
+              requirements:p.requirements(w.id).filter(r=>r.status==='draft'),resolution:p.latestResolution(w.id)?.status,
+              events:a.audit.list(w.id).filter(e=>['workflow.created','workflow.completed','approval.requested','workflow.escalated','patch.validated','ticket.created','question.asked','prd.versioned','prd.approved','resolution.confirmed','conflict.opened','resolution.reopened'].includes(e.type)).slice(-5).map(({seq,type,createdAt})=>({seq,type,createdAt}))};
+          });
+          return ok({cases,policies:db.prepare('SELECT id,title,body FROM org_memory ORDER BY title').all(),integrity:a.audit.verify()});
+        }
         if (route === '/api/me') return ok(actor);
         if (route === '/api/contract')
           return ok(
@@ -220,7 +239,12 @@ export function server(config: AppConfig = loadConfig(), provider?: LLMProvider)
               jsonPath: r.jsonPath,
               markdownPath: r.markdownPath,
               sha256: sha256(readFileSync(r.markdownPath, 'utf8')),
-            });
+            },actor);
+            break;
+          }
+          case 'reviewprd':{
+            const x=parse(c.reviewprd);
+            p.reviewDocument(id,x.version,x.sha256,actor,x.ticketId);
             break;
           }
           case 'requirement':

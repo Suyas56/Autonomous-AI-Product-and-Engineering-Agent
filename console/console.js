@@ -13,10 +13,14 @@ const el = (tag, text, cls) => {
 };
 const pretty = (s) => s.replaceAll('_', ' ');
 const out = $('#content');
-const fail = (e) => ($('#error').textContent = e.message);
+function fail(e){
+  const target=$('#modal').open?$('#modal p'):$('#error');
+  target.textContent=e.message;target.hidden=false;
+  if(target.id==='error')setTimeout(()=>target.hidden=true,6500);
+}
 const go = async (fn) => {
   try {
-    $('#error').textContent = '';
+    $('#error').hidden=true;
     await fn();
   } catch (e) {
     fail(e);
@@ -60,33 +64,23 @@ function section(title, text, cls) {
   return s;
 }
 function heading(text, meta = '') {
+  $('#crumb').textContent='Workspace   /   '+active;
   $('#title').replaceChildren(el('small', meta), el('h1', text));
   $('nav').replaceChildren();
   out.replaceChildren();
 }
-async function queue() {
-  const cases = await api('cases');
-  $('#counts').textContent =
-    cases.length +
-    (cases.length === 1 ? ' CASE  /  ' : ' CASES  /  ') +
-    cases.filter((w) => w.status.startsWith('awaiting')).length +
-    ' WAITING';
-  $('#cases').replaceChildren(
-    ...cases.reverse().map((w) => {
-      const b = button(w.problem.slice(0, 84), () => select(w.id), id === w.id ? 'selected' : '');
-      b.prepend(el('small', pretty(w.status).toUpperCase()));
-      return b;
-    }),
-  );
-  return cases;
+async function queue(){
+  const data=await api('workspace');
+  work=data.cases;
+  policies=data.policies;
+  $('#health').textContent=data.integrity.ok?'Audit intact':'Audit alert';
+  $('#health').className=data.integrity.ok?'intact':'broken';
+  return work;
 }
-async function select(key) {
-  id = key;
-  tab = 'Conversation';
-  view = null;
-  serial++;
+async function select(key,area='Conversation'){
+  id=key; tab=area; view=null; serial++;
+  active='Cases';highlight();window.scrollTo(0,0);
   await refresh();
-  await queue();
 }
 async function refresh() {
   const n = ++serial;
@@ -121,8 +115,9 @@ function form(label, op, fields, values = {}) {
     );
     if (Array.isArray(hint)) hint.forEach((x) => i.append(el('option', x)));
     else i.placeholder = hint;
+    if(name==='dueAt')i.type='datetime-local';
     i.name = name;
-    i.required = !['blockedBy', 'alternatives', 'note'].includes(name);
+    i.required = !['blockedBy', 'alternatives', 'note','dueAt'].includes(name);
     wrap.append(i);
     f.append(wrap);
   }
@@ -139,7 +134,7 @@ function form(label, op, fields, values = {}) {
             .split(';')
             .map((x) => x.trim())
             .filter(Boolean);
-        else if (v.trim()) data[k] = v.trim();
+        else if (v.trim()) data[k] = k==='dueAt'?new Date(v).toISOString():v.trim();
       try {
         await act(op, data);
       } finally {
@@ -154,7 +149,7 @@ function draw() {
     w = v.workflow;
   heading(w.problem, w.id + '   /   ' + w.requestedBy + '   /   STEP ' + w.step);
   $('#title').append(
-    el('span', pretty(w.status), 'badge'),
+    badge(w.status),
     document.createTextNode('   ' + (w.classificationLabel || 'Unclassified')),
   );
   for (const t of ['Conversation', 'Investigation', 'Review', 'Product', 'Delivery', 'Audit'])
@@ -173,7 +168,8 @@ function draw() {
       if (m.role !== 'tool')
         section(m.role.toUpperCase() + '   ' + new Date(m.createdAt).toLocaleTimeString(), m.content, m.role);
     if (w.status === 'awaiting_user') form('Send answer', 'answer', { text: 'Answer the open questions' });
-    if (w.status === 'running') out.append(button('Continue case', () => act('run')));
+    if(w.status==='running' && w.inFlight)section('INVESTIGATING','Processing step '+w.step+'...');
+    if (w.status === 'running' && !w.inFlight) out.append(button('Continue case', () => act('run')));
     if (w.status === 'awaiting_approval')
       out.append(
         button('Review proposal', () => {
@@ -219,6 +215,12 @@ function draw() {
     }
   }
   if (tab === 'Product') {
+    if(v.review){
+      const r=v.review;
+      const card=section('PRD v'+r.version,r.approvedBy?'Approved by '+r.approvedBy:r.changed?'Inputs changed. Generate a new draft.':r.open?'Resolve stakeholder conflicts before review.':!r.intact?'Document integrity check failed.':'Awaiting independent product review.');
+      if(!r.approvedBy&&!r.open&&!r.changed&&r.intact&&['product_manager','administrator'].includes(user.role)&&r.author!==user.id&&w.requestedBy!==user.id)
+        card.append(button('Approve PRD v'+r.version,()=>act('reviewprd',{version:r.version,sha256:r.sha256})));
+    }
     for (const c of v.conflicts) {
       section(c.id + '   /   ' + c.status, c.description);
       if (c.status === 'open')
@@ -226,7 +228,7 @@ function draw() {
     }
     for (const r of v.requirements) {
       detail(r.key + ' v' + r.version + ' / ' + r.status, r, true);
-      if (r.status === 'approved')
+      if (r.status === 'approved' && (!v.review||v.review.approvedBy))
         out.append(
           button('Prepare engineering ticket', () => {
             tab = 'Delivery';
@@ -247,7 +249,7 @@ function draw() {
     }
     out.append(button('Generate PRD', () => act('prd')));
     for (const r of [...v.prds].reverse())
-      detail('PRD v' + r.version + ' / ' + (r.intact ? 'verified' : 'check failed'), r.markdown, true);
+      detail('PRD v' + r.version + ' / ' + (r.intact ? 'hash verified' : 'check failed'), r.markdown, true);
     form('Add requirement version', 'requirement', {
       key: 'Stable requirement key',
       statement: 'What must change?',
@@ -258,6 +260,12 @@ function draw() {
     form('Flag conflict', 'conflict', { keyA: 'First key', keyB: 'Second key', description: 'Competing expectations' });
   }
   if (tab === 'Delivery') {
+    if(v.review?.staleTickets.length){
+      const r=v.review;
+      const card=section('REVIEW REQUIRED','Check scope against PRD v'+r.version+' for '+r.staleTickets.join(', '));
+      if(r.approvedBy&&['product_manager','administrator'].includes(user.role))for(const ticketId of r.staleTickets)
+        card.append(button('Confirm alignment of '+ticketId,()=>act('reviewprd',{version:r.version,sha256:r.sha256,ticketId})));
+    }
     for (const t of v.tickets)
       form(
         t.id + ' ' + t.title + ' / ' + t.owner + ' / ' + t.status + ' / blockers ' + (t.blockedBy.join(', ') || 'none'),
@@ -265,7 +273,8 @@ function draw() {
         { status: ['open', 'in_progress', 'blocked', 'done', 'reopened'] },
         { ticketId: t.id },
       );
-    form('Create ticket', 'ticket', {
+    if(v.review&&!v.review.approvedBy)section('TICKET CREATION LOCKED','Approve the current PRD in Product before assigning work.');
+    else form('Create ticket', 'ticket', {
       title: 'Work to deliver',
       owner: ['engineer', 'finance-ops', 'compliance', 'product-manager', 'requester', 'administrator'],
       blockedBy: 'Ticket IDs separated with ;',
@@ -274,7 +283,7 @@ function draw() {
       const row = section(f.id + ' / ' + f.status, f.text);
       if (f.status === 'pending') row.append(button('Complete', () => act('done', { followupId: f.id })));
     }
-    form('Add follow-up', 'followup', { text: 'Who needs to do what?' });
+    form('Add follow-up','followup',{text:'Who needs to do what?',dueAt:'Optional date and time'});
     if (v.resolution) detail('Resolution / ' + v.resolution.status, v.resolution, true);
     if (v.patches.length) out.append(button('Validate delivery', () => act('resolve')));
     else
@@ -289,88 +298,3 @@ function draw() {
     for (const e of [...v.audit].reverse()) detail('#' + e.seq + '   ' + e.type, e);
   }
 }
-$('#login').onsubmit = (e) => {
-  e.preventDefault();
-  go(async () => {
-    token = $('#login input').value.trim();
-    user = await api('me');
-    $('#login').reset();
-    $('#login').hidden = true;
-    $('#desk').hidden = false;
-    $('#identity').replaceChildren(
-      el('span', user.displayName),
-      button('Sign out', () => location.reload()),
-    );
-    const cases = await queue();
-    if (cases.length) await select(cases[0].id);
-    else heading('Start a case to investigate a problem', 'YOUR QUEUE IS EMPTY');
-  });
-};
-$('#intake').onsubmit = (e) => {
-  e.preventDefault();
-  go(async () => {
-    const r = await api('cases', { problem: $('#problem').value });
-    $('#intake').reset();
-    await select(r.workflow.id);
-  });
-};
-function leave(title) {
-  id = '';
-  view = null;
-  serial++;
-  heading(title);
-  go(queue);
-}
-$('#eval').onclick = () =>
-  go(async () => {
-    leave('Evaluation results');
-    for (const { suite, results } of await api('evaluations')) {
-      if (!results) {
-        section(suite, 'No recorded runs');
-        continue;
-      }
-      if (suite === 'engine') {
-        detail('Deterministic engine / ' + results.passed + ' passed, ' + results.failed + ' failed', results);
-        continue;
-      }
-      out.append(el('h3', 'Live model'));
-      const status = await api('evaluations/status');
-      if (status.running) section('RUNNING', status.running);
-      if (user.role === 'administrator' && !status.running) {
-        const names = (await api('contract')).evaluation.properties.name.enum;
-        const select = el('select');
-        names.forEach((n) => select.append(el('option', n)));
-        out.append(
-          select,
-          button('Run live evaluation', async () => {
-            await api('evaluations', { name: select.value });
-            $('#eval').click();
-          }),
-        );
-      }
-      for (const r of Object.values(results))
-        detail(
-          r.name + ' / ' + r.status + ' / ' + (r.outcome ? 'check passed' : 'needs review') + ' / ' + r.ms + ' ms',
-          r,
-        );
-    }
-  });
-$('#chain').onclick = () =>
-  go(async () => {
-    leave('Audit integrity');
-    const r = await api('audit');
-    detail('Chain verification', r.integrity, true);
-    if (r.events) detail('Global events', r.events);
-  });
-$('#search').onsubmit = (e) => {
-  e.preventDefault();
-  go(async () => {
-    leave('Policy search');
-    for (const h of await api('knowledge?q=' + encodeURIComponent($('#search input').value)))
-      section(h.title, h.excerpt);
-    if (!out.children.length) section('NO MATCH', 'Try different policy terms.');
-  });
-};
-setInterval(() => {
-  if (id && view && !document.activeElement.closest('form')) refresh().catch(fail);
-}, 2200);

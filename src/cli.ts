@@ -193,7 +193,7 @@ async function main(): Promise<void> {
         return;
       }
       const sha256 = createHash('sha256').update(readFileSync(result.markdownPath)).digest('hex');
-      const version = product().recordPrdVersion(id, { jsonPath: result.jsonPath, markdownPath: result.markdownPath, sha256 });
+      const version = product().recordPrdVersion(id, { jsonPath: result.jsonPath, markdownPath: result.markdownPath, sha256 },who);
       console.log(`PRD v${version.version}: ${result.markdownPath}\nJSON: ${result.jsonPath}\nsha256: ${sha256}`);
       return;
     }
