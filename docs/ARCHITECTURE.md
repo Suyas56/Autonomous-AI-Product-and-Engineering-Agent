@@ -1,5 +1,7 @@
 # Architecture
 
+The browser in `apps/frontend/` uses `apps/backend/server.ts` and `apps/backend/contract.ts`. The original CLI and shared engine remain in `src/`. Both interfaces use the same domain services and SQLite database. See the [flow diagram](../README.md#how-it-works).
+
 ```
             +-----------------+
 CLI / HTTP   | cli.ts + server.ts         |  identity: RESOLVEOS_TOKEN -> authenticate()

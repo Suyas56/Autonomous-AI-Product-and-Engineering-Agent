@@ -16,6 +16,6 @@ Windows Node 22.18.0. The recovered baseline has 72 files and 40 passing engine 
 
 ## Verification notes
 
-A fresh local clone completed npm ci, typecheck, seed, CLI audit and all 53 tests on Windows. With no provider key a new case escalated after bounded failures. Development credential rotation in that clone invalidated the old token and authenticated the replacement without losing the workflow. Chrome opened the local console and its case views.
+A fresh Windows clone of the reorganized project passed npm ci, type checking, seed, CLI audit, the web smoke check and all 57 tests. GitHub-hosted execution remains unverified. In the earlier credential recovery test with no provider key a new case escalated after bounded failures. Development credential rotation in that clone invalidated the old token and authenticated the replacement without losing the workflow. Chrome opened the local console and its case views.
 
 The combined workspace passed 57 deterministic tests, including HTTP registration, PRD approval and ticket invalidation. Chrome checks covered desktop navigation, transaction search and 390 px mobile layouts. The refreshed walkthrough uses existing cases. The live model report comes from the earlier evaluation.

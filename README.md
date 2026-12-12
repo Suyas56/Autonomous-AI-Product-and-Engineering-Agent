@@ -1,8 +1,50 @@
 # ResolveOS
 
-An authenticated investigation console and CLI for an intentionally broken collections dashboard. Give the agent an incomplete report, inspect its evidence, and decide whether a tested change is safe to apply.
+ResolveOS investigates support reports and turns product requests into reviewable requirements. Start with a vague complaint, inspect the evidence the agent collected, and decide whether to approve a tested repair or ask for more information.
 
-[Watch the workspace demo](demo/ResolveOS.mp4) | [Live results](evaluations/LIVE.md) | [Engine tests](evaluations/ENGINE.md) | [Interface](docs/API_CONTRACT.md) | [Design](docs/ARCHITECTURE.md) | [Limitations](docs/LIMITATIONS.md)
+[Watch the demo](demo/ResolveOS.mp4) | [Try all five scenarios](docs/DEMO_SCENARIOS.md) | [Review the results](evaluations/README.md) | [Read the limitations](docs/LIMITATIONS.md)
+
+![Operations overview showing open cases, approvals and recent activity](demo/overview.png)
+
+## A case from intake to review
+
+The seeded collections dashboard reports **17,055.97 less** than the ledger supports. The agent can inspect regional totals, read the calculation and payment rules, and test a proposed change in isolation. A separate Finance Ops reviewer decides whether to apply the exact tested change to the sandbox.
+
+<details>
+<summary>See the regional reconciliation and transaction explorer</summary>
+
+![Collections dashboard comparing reported and policy totals](demo/collections.png)
+
+</details>
+
+## How it works
+
+```mermaid
+flowchart LR
+  UI[Web console] --> API[HTTP API]
+  API --> Auth[Authenticated actor]
+  CLI[CLI] --> Auth
+  Auth --> Agent[Agent and decision checks]
+  Agent <-->|Proposals and observations| Model[LLM]
+  Agent --> Tools[Read-only tools]
+  Agent --> Tests[Isolated tests]
+  Tests --> Review[Human review]
+  Review -->|Approved patch| Sandbox[Sandbox]
+  Auth --> Product[PRDs and tickets]
+  Agent --> Store[(SQLite and audit log)]
+  Product --> Store
+```
+
+| Directory | Responsibility |
+|---|---|
+| [apps/frontend](apps/frontend) and [apps/backend](apps/backend) | Browser console, HTTP routes and typed request contracts |
+| [src](src) | Agent, CLI, tools, product workflows, permissions and persistence |
+| [sandbox](sandbox) and [knowledge](knowledge) | Sample dashboard, fixtures and organizational rules |
+| [tests](tests) and [evaluations](evaluations) | Deterministic tests, model experiments and recorded outcomes |
+| [scripts](scripts) and [infrastructure](infrastructure) | Database seeding, web checks and Docker build |
+| [docs](docs) and [demo](demo) | Design, scenario guide, recording and example deliverables |
+
+[Architecture](docs/ARCHITECTURE.md) | [API](docs/API_CONTRACT.md) | [Decisions](docs/DECISION_LOG.md) | [Security](SECURITY.md) | [Assignment coverage](docs/REQUIREMENTS_MATRIX.md)
 
 ## Explore the workspace
 
@@ -44,7 +86,7 @@ For another chat-completions provider set its base URL, key and JSON-capable mod
 npm.cmd start
 ```
 
-Open [the console](http://127.0.0.1:4310). Choose **Demo ? Open demo credentials**, select the local `data/demo-tokens.json` and choose a role. You can also paste one token. Start with `finance-ops` to see existing organization cases or `requester` to submit a report. Switch accounts by signing out. The server resolves identity on each request. Treat that file as an administrator credential and keep it off screen. The console stores the token in memory only. Never publish the runtime data folder.
+Open [the console](http://127.0.0.1:4310). Choose **Demo > Open demo credentials**, select the local `data/demo-tokens.json` and choose a role. You can also paste one token. Start with `finance-ops` to see existing organization cases or `requester` to submit a report. Switch accounts by signing out. The server resolves identity on each request. Treat that file as an administrator credential and keep it off screen. The console stores the token in memory only. Never publish the runtime data folder.
 
 On macOS/Linux use `npm` and `cp -n .env.example .env`. Run the service from the repository root. For CLI access in PowerShell use the following in a second terminal.
 
@@ -64,14 +106,13 @@ Remove-Item Env:NODE_ENV
 
 ## Demonstration
 
-1. Submit the dashboard prompt above. If asked, specify November, all regions, and collected cash versus receipts. Use Investigation to read tool outputs, classifications and the reason for retries. Compare the same population. The historical API snapshot has 240 rows and the synthetic ledger has 400. The seeded code reports 12,279,724 cents versus 13,985,321 expected. It skips partial payments and includes reversed paid transactions.
-2. Open Review. A passing shadow suite creates an independent Git repository under `data/workspaces/<case>/<patch>-review`. Run `git -C <review-directory> diff base review`. A different authenticated `finance-ops` reviewer can apply the exact aggregation change. This modifies the sandbox. For a repeatable presentation use a disposable clone. Seeding only resets the synthetic database. Delivery validates a repair, then the original requester confirms or reopens it.
-3. Submit ?We need AI to improve agent productivity.? Describe the bottleneck and target. For example, 20 collectors spend eight minutes writing notes. Target five minutes within 30 days and under 2% errors. Compare agent-reviewed templates and optional AI. Use Product to generate and compare PRDs. [Recorded draft](demo/pilot.md). Add a requirement with acceptance and metrics. A separate product manager can sign it, prepare an engineering ticket and assign dependencies. Record observed outcomes under Delivery.
-4. Submit ?The system is not allowing agents to call customers after 7 PM. Please fix this.? Check the synthetic policy, local time, logs, source and configuration. A restriction may be correct. The policy is specific to this sandbox.
-5. Enter competing export demands in one case or submit different statements under the same requirement key using two actors. Inspect both versions, clarify the trade-off and record the decision before sign-off.
-6. To force regression failure run `$env:RESOLVEOS_INJECT_TEST_FAILURE='1'` before starting a separate disposable server or use `npm.cmd run eval:live -- regression`. A failing proposal cannot be approved. Review the captured output and escalation. Unset the flag before normal use.
+Follow the [five scenario walkthrough](docs/DEMO_SCENARIOS.md). The short video covers the dashboard and productivity cases. The guide also covers classification changes, conflicting decisions and failed repairs.
 
 ## Verification
+
+The [recorded engine run](evaluations/ENGINE.md) passed 57 checks. The [recorded live runs](evaluations/LIVE.md) met 14 of 16 outcome checks and matched 12 of 16 target labels. These are development examples. A correct pause can still carry a wrong label.
+
+GitHub Actions runs installation, type checking, tests, seeding, audit and `node scripts/smoke.ts` on pull requests and pushes to main. It uses no provider key.
 
 - `npm test` runs local engine checks with real SQLite, HTTP, Git and sandbox tests. `npm run eval:engine` also writes TAP-derived JSON and Markdown.
 - `npm run eval:live` invokes the configured model for 16 cases. Select names to reduce cost, for example `npm run eval:live -- repair discovery policy conflict regression`. This updates the latest record for each attempted case. Each run can make multiple paid requests. [Interpretation and earlier runs](evaluations/README.md).

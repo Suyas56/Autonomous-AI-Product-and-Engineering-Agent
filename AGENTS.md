@@ -39,6 +39,8 @@ cd sandbox/collection-dashboard && node --test test/*.test.ts  # pristine checko
 - Keep `npm run typecheck` and `npm test` green before finishing.
 
 ## Layout
+- `apps/frontend/` browser console, `apps/backend/` HTTP server and contract
+- `scripts/` seed and smoke checks, `infrastructure/` Docker build
 - `src/agent/` orchestrator loop, prompts, decision validation
 - `src/state/store.ts` workflow state persistence
 - `src/db/database.ts` schema
