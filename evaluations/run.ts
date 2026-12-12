@@ -12,7 +12,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 export async function evaluate(selected: string[]) {
-  const file = 'evaluation/live.json';
+  const file = 'evaluations/live.json';
   const results: Record<string, any> = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {};
 
   if (!process.env.LLM_API_KEY || !process.env.LLM_MODEL) throw new Error('Configure LLM_API_KEY and LLM_MODEL');
@@ -136,7 +136,7 @@ export async function evaluate(selected: string[]) {
         ].join(' | '),
       );
       writeFileSync(
-        'evaluation/LIVE.md',
+        'evaluations/LIVE.md',
         '# Live model observations\n\nLatest attempt per case. Exact label targets and mechanical outcome checks are in cases.ts and run.ts. A citation establishes a reference only. Read live.json to assess relevance. Missing token data is unknown. No pricing assumed. No live patch is applied by this harness.\n\nCase | Target | Last kind | State | Outcome check | Cited | Tools | Repeats blocked | ms | Tokens\n---|---|---|---|---|---|---|---|---|---\n' +
           table.join('\n') +
           '\n',

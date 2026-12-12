@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
-import { trusted } from './tools/trusted.ts';
+import { trusted } from '../src/tools/trusted.ts';
 const root = path.join(import.meta.dirname, '../sandbox/collection-dashboard');
 for (const file of ['src/db.ts', 'scripts/seed.ts'] as const) {
   if (

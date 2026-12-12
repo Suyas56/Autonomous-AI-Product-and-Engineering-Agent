@@ -2,7 +2,7 @@
 
 An authenticated investigation console and CLI for an intentionally broken collections dashboard. Give the agent an incomplete report, inspect its evidence, and decide whether a tested change is safe to apply.
 
-[Watch the workspace demo](demo/ResolveOS.mp4) | [Live results](evaluation/LIVE.md) | [Engine tests](evaluation/ENGINE.md) | [Interface](API_CONTRACT.md) | [Design](ARCHITECTURE.md) | [Limitations](HANDOFF.md)
+[Watch the workspace demo](demo/ResolveOS.mp4) | [Live results](evaluations/LIVE.md) | [Engine tests](evaluations/ENGINE.md) | [Interface](docs/API_CONTRACT.md) | [Design](docs/ARCHITECTURE.md) | [Limitations](docs/LIMITATIONS.md)
 
 ## Explore the workspace
 
@@ -74,7 +74,7 @@ Remove-Item Env:NODE_ENV
 ## Verification
 
 - `npm test` runs local engine checks with real SQLite, HTTP, Git and sandbox tests. `npm run eval:engine` also writes TAP-derived JSON and Markdown.
-- `npm run eval:live` invokes the configured model for 16 cases. Select names to reduce cost, for example `npm run eval:live -- repair discovery policy conflict regression`. This updates the latest record for each attempted case. Each run can make multiple paid requests. [Interpretation and earlier runs](evaluation/README.md).
+- `npm run eval:live` invokes the configured model for 16 cases. Select names to reduce cost, for example `npm run eval:live -- repair discovery policy conflict regression`. This updates the latest record for each attempted case. Each run can make multiple paid requests. [Interpretation and earlier runs](evaluations/README.md).
 - `npm run eval:repair` uses the actual model, a temporary sandbox and **synthetic** approval to test application, verification, PRD generation and audit. It skips without a key.
 - For a clean original checkout only, `node --test sandbox/collection-dashboard/test/*.test.ts` reproduces 5 passes and 3 intentional failures. **Never run native dashboard commands against generated source.** Use the registered isolated runner through the engine.
 
@@ -82,4 +82,4 @@ Remove-Item Env:NODE_ENV
 
 Run `docker compose up --build` with a local `.env`. Port 4310 is bound to host loopback. Named volumes persist the engine and dashboard. Use `docker compose cp resolveos:/app/data/demo-tokens.json ./data/demo-tokens.json` only in an empty deployment directory with a private `data` folder. The Compose service uses WebAssembly and has no Docker socket. Docker was unavailable on the verification machine. The verified deployment is local Node on Windows.
 
-For the optional Docker test runner use the **host** Node process, pre-pull `node:22.18.0-bookworm-slim` and set `RESOLVEOS_RUNNER=docker`. Missing infrastructure fails validation. The default WebAssembly mode supports the pure aggregate function and refuses edited host modules. See [decision log](DECISION_LOG.md).
+For the optional Docker test runner use the **host** Node process, pre-pull `node:22.18.0-bookworm-slim` and set `RESOLVEOS_RUNNER=docker`. Missing infrastructure fails validation. The default WebAssembly mode supports the pure aggregate function and refuses edited host modules. See [decision log](docs/DECISION_LOG.md).

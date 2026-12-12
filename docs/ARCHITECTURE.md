@@ -71,7 +71,7 @@ PRD: generatePrd(state) -> cited evidence checked -> data/prds/<id>/<revision>/<
 
 ## HTTP and execution boundaries
 
-The browser renders data with textContent, keeps a bearer token in memory and polls case snapshots. src/contract.ts exposes strict Zod schemas and an inferred CaseView. The server authenticates, scopes reads, limits requests, locks mutations, then delegates to the existing engine. SQLite stores canonical state and a hash-chained audit. Cross-process appends take an immediate transaction unless already inside a transaction. A per-case file lock spans awaited work. A separate sandbox lock serializes application. These are single-host controls.
+The browser renders data with textContent, keeps a bearer token in memory and polls case snapshots. apps/backend/contract.ts exposes strict Zod schemas and an inferred CaseView. The server authenticates, scopes reads, limits requests, locks mutations, then delegates to the existing engine. SQLite stores canonical state and a hash-chained audit. Cross-process appends take an immediate transaction unless already inside a transaction. A per-case file lock spans awaited work. A separate sandbox lock serializes application. These are single-host controls.
 
 Model calls use a JSON request, HTTPS or local loopback, per-request timeout and at most three transport attempts. The planner can repair structurally invalid decisions within the configured budget. Recent evidence, indexed history, open conflicts, recent conversation and failed edits inform subsequent steps. The model cannot select a command or provide a principal. The policy engine checks roles, ownership, supported hypotheses, conflict state, failure reproduction and patch size. Retrieved material remains untrusted.
 

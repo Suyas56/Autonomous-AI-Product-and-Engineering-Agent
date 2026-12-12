@@ -19,7 +19,7 @@ Each entry: decision, reason, consequence.
 15. **Reopen only after completion or escalation.** Consequence: prevents reopening an active case.
 16. **No HTTP server in this build.** CLI and module calls are the interface; `API_CONTRACT.md` is the contract for a frontend. Consequence: the frontend must run the engine as a server or subprocess.
 17. **No PR integration.** No GitHub credentials in this environment. A local unified diff is the review artifact. Consequence: no PR claim is made anywhere.
-18. **Scripted-model and live tests are separate.** `tests/` never calls a model; `evaluation/live.eval.ts` runs only with `LLM_API_KEY`. Consequence: the test count says nothing about model behaviour.
+18. **Scripted-model and live tests are separate.** `tests/` never calls a model; `evaluations/live.eval.ts` runs only with `LLM_API_KEY`. Consequence: the test count says nothing about model behaviour.
 19. **Multiple org-memory sources.** The index accepts a list of directories so sandbox policies are searchable alongside `knowledge/policies`. Consequence: `INSERT OR REPLACE` keeps re-indexing idempotent.
 20. **Text readable extensions include `.log` and `.txt`.** Consequence: the app log is inspectable by `source_read`.
 

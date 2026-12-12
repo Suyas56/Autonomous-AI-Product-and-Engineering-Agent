@@ -2,7 +2,7 @@
 
 ## Verified
 
-Windows Node 22.18.0. The recovered baseline has 72 files and 40 passing engine checks. The release adds an HTTP console, reviewer Git repositories, restricted execution, evidence checks, stakeholder history and live evaluations. See [engine results](evaluation/ENGINE.md), [live observations](evaluation/LIVE.md), [separate temporary repair](evaluation/repair.tap) and [demo](demo/ResolveOS.mp4). Start with [README](README.md).
+Windows Node 22.18.0. The recovered baseline has 72 files and 40 passing engine checks. The release adds an HTTP console, reviewer Git repositories, restricted execution, evidence checks, stakeholder history and live evaluations. See [engine results](../evaluations/ENGINE.md), [live observations](../evaluations/LIVE.md), [separate temporary repair](../evaluations/repair.tap) and [demo](../demo/ResolveOS.mp4). Start with [README](../README.md).
 
 ## Known limits
 
@@ -12,7 +12,7 @@ Windows Node 22.18.0. The recovered baseline has 72 files and 40 passing engine 
 - The SQL tool uses read-only SQLite, bounded results and a query filter. It lacks a hard query execution deadline. Do not expose the service to hostile public traffic. The HTTP limiter is local to one process. The console polls. Large histories and expensive local operations can affect response time.
 - Citation IDs and limited term overlap for PRDs are checked. Claim entailment, source reliability and clarification relevance require human assessment. A negative search does not prove a feature is absent. History uses lexical similarity within requester scope. No embedding store or automatic similarity merges. The model can miss semantic conflicts across keys. Explicit conflict entry remains available.
 - PRDs, ticket creation, attestation and updates are operator-triggered. Non-code outcomes depend on a stakeholder's recorded observation. There is no external CRM, GitHub PR, issue tracker, or production write integration. No hosted deployment. No database migrations. No real business or customer data.
-- A service can change model availability or throttle calls. Provider token counts are partial if a response lacks usage. No billing rate was assumed. Prior failed attempts are included. Follow [the evaluation notes](evaluation/README.md) before presenting scores.
+- A service can change model availability or throttle calls. Provider token counts are partial if a response lacks usage. No billing rate was assumed. Prior failed attempts are included. Follow [the evaluation notes](../evaluations/README.md) before presenting scores.
 
 ## Verification notes
 

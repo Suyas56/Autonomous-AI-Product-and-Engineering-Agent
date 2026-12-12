@@ -1,6 +1,6 @@
 # ResolveOS HTTP v1
 
-Run `npm start`. The same-origin console uses `/api` and `Authorization: Bearer <token>`. JSON success wraps `data`, failures wrap `error` with `code` and `message`. Use `src/contract.ts` for typed request bodies, `CaseView` and response envelopes. `GET /api/contract` provides JSON Schemas. Read `GET /api/me`, `/api/cases`, `/api/cases/{id}`, `/api/knowledge?q=...`, `/api/evaluations` and `/api/audit`. Create via `POST /api/cases` with `{"problem":"..."}`. Send JSON to `POST /api/cases/{id}/{action}`. Poll detail every 2 seconds during a run. Start, answer, approve, reject and run continue until a pause. No token in URLs.
+Run `npm start`. The same-origin console uses `/api` and `Authorization: Bearer <token>`. JSON success wraps `data`, failures wrap `error` with `code` and `message`. Use `apps/backend/contract.ts` for typed request bodies, `CaseView` and response envelopes. `GET /api/contract` provides JSON Schemas. Read `GET /api/me`, `/api/cases`, `/api/cases/{id}`, `/api/knowledge?q=...`, `/api/evaluations` and `/api/audit`. Create via `POST /api/cases` with `{"problem":"..."}`. Send JSON to `POST /api/cases/{id}/{action}`. Poll detail every 2 seconds during a run. Start, answer, approve, reject and run continue until a pause. No token in URLs.
 
 ## Workspace and accounts
 
@@ -26,7 +26,7 @@ Routes below are relative to `/api`. POST requires `Content-Type: application/js
 | GET /evaluations/status | ? | `{running:string|null}` on this server |
 | POST /evaluations | `{"name":"policy"}` from cases.ts | 202 `{name}`, administrator only, two per minute. Uses live quota. |
 
-CaseView contains workflow, messages, questions, facts, missing, hypotheses, classifications, evidence, decisions, patches, approvals, requirements, conflicts, tickets, followups, resolution, audit, integrity and prds. See src/contract.ts. Tool evidence includes input, summary, content and SHA-256. The case audit includes accepted rationale and tool execution events. Patches include edits and validation results with review commit and diff when available. PRD versions return Markdown, version and hash status.
+CaseView contains workflow, messages, questions, facts, missing, hypotheses, classifications, evidence, decisions, patches, approvals, requirements, conflicts, tickets, followups, resolution, audit, integrity and prds. See apps/backend/contract.ts. Tool evidence includes input, summary, content and SHA-256. The case audit includes accepted rationale and tool execution events. Patches include edits and validation results with review commit and diff when available. PRD versions return Markdown, version and hash status.
 
 | Action | JSON fields, ? marks optional |
 |---|---|

@@ -6,23 +6,23 @@ Instructions for coding agents (Codex, Antigravity, others) working in this repo
 ResolveOS: an agent that takes an ambiguous support or product problem, investigates a collection
 dashboard sandbox (DB, logs, API fixtures, policies, source, tests), proposes a validated patch,
 waits for a verified human approval, and tracks the product side (requirements, tickets, follow-ups,
-resolution validation, reopen, PRD). TypeScript on Node 26 (native type stripping), SQLite via `node:sqlite`,
+resolution validation, reopen, PRD). TypeScript on Node 22.18.0 (native type stripping), SQLite via `node:sqlite`,
 zod for schemas. CLI and authenticated HTTP share the engine. See README.md for safe execution.
 
 ## Read first
-1. `HANDOFF.md`: current state and open items.
-2. `API_CONTRACT.md`: operations, roles, states, audit events.
-3. `ARCHITECTURE.md`: modules and data flow.
-4. `DECISION_LOG.md`: why things are the way they are.
+1. `docs/LIMITATIONS.md`: current state and open items.
+2. `docs/API_CONTRACT.md`: operations, roles, states, audit events.
+3. `docs/ARCHITECTURE.md`: modules and data flow.
+4. `docs/DECISION_LOG.md`: why things are the way they are.
 
 ## Commands
 ```
 npm install
 npm run typecheck          # tsc --noEmit
-npm test                   # 53 deterministic tests, scripted model, no key needed
+npm test                   # 57 deterministic tests, scripted model, no key needed
 npm run seed               # seed the sandbox DB (400 transactions)
 npm run cli -- audit       # verify audit chain; creates data/demo-tokens.json on first run
-npm run eval:live          # real model; needs LLM_API_KEY (and LLM_MODEL). See evaluation/LIVE.md.
+npm run eval:live          # real model; needs LLM_API_KEY (and LLM_MODEL). See evaluations/LIVE.md.
 cd sandbox/collection-dashboard && node --test test/*.test.ts  # pristine checkout only   # sandbox suite (3 fail until the seeded defect is fixed)
 ```
 
@@ -51,5 +51,5 @@ cd sandbox/collection-dashboard && node --test test/*.test.ts  # pristine checko
 - `src/memory/org-memory.ts` policy and knowledge index
 - `src/llm/` provider adapters (`scripted.ts` for tests)
 - `src/cli.ts` command entry point
-- `tests/` engine tests; `evaluation/live.eval.ts` live model harness
+- `tests/` engine tests; `evaluations/live.eval.ts` live model harness
 - `sandbox/collection-dashboard/` the sandbox application under repair

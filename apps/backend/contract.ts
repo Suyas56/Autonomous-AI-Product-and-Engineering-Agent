@@ -1,6 +1,6 @@
-import { cases } from '../evaluation/cases.ts';
+import { cases } from '../../evaluations/cases.ts';
 import { z } from 'zod';
-import { TICKET_STATUSES } from './product/product.ts';
+import { TICKET_STATUSES } from '../../src/product/product.ts';
 const text = z.string().trim().min(1).max(4000);
 const key = text.max(100);
 const list = z.array(text.max(500)).max(12);

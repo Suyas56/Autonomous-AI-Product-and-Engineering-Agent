@@ -1,11 +1,11 @@
 # Release coverage
 
-Updated 13 December 2026 IST. The 40-test recovered baseline is retained. [Engine results](evaluation/ENGINE.md) cover 57 deterministic checks. [Live evaluations](evaluation/README.md) report real provider calls and earlier failures separately. The original assignment was read from Downloads and is not bundled.
+Updated 13 December 2026 IST. The 40-test recovered baseline is retained. [Engine results](../evaluations/ENGINE.md) cover 57 deterministic checks. [Live evaluations](../evaluations/README.md) report real provider calls and earlier failures separately. The original assignment was read from Downloads and is not bundled.
 
 | Requirement | Implementation and evidence | Remaining limitation |
 |---|---|---|
-| 1. Ambiguous dashboard bug | Live repair reaches Finance Ops, 8/8 isolated. Separate [temporary repair](evaluation/repair.tap) includes test approval, application, PRD and chain verification. Browser case is still pending. | Local Git review only. No production change or GitHub PR. |
-| 2. AI productivity request | Live discovery and [versioned pilot draft](demo/pilot.md) cover alternatives, user outcomes, privacy, acceptance and risks. | Metrics are targets. No external CRM integration. |
+| 1. Ambiguous dashboard bug | Live repair reaches Finance Ops, 8/8 isolated. Separate [temporary repair](../evaluations/repair.tap) includes test approval, application, PRD and chain verification. Browser case is still pending. | Local Git review only. No production change or GitHub PR. |
+| 2. AI productivity request | Live discovery and [versioned pilot draft](../demo/pilot.md) cover alternatives, user outcomes, privacy, acceptance and risks. | Metrics are targets. No external CRM integration. |
 | 3. Incorrect classification | Live policy case identified an intentional synthetic restriction. Integration test revises a bug label using four real sandbox sources. | Live search choices vary. No universal legal claim. |
 | 4. Conflicting demands | Live conflict and retention cases recorded both positions and paused. Changed statements by different authors open conflicts. Old sign-off persists. | Live label differed from target. Cross-key meaning still needs the model or a person. |
 | 5. Failed fix | Live regression captures 7 passes, 1 failure and escalation. Paraphrase recovered to a validated candidate. Tests assert the working tree is unchanged. | Fixed budgets can end a promising investigation. |

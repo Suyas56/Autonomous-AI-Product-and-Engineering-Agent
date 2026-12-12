@@ -18,9 +18,9 @@ const passed = rows.filter((r) => r.ok).length,
   failed = rows.length - passed;
 if (!rows.length || !run.stdout.includes('# tests ' + rows.length + '\n')) throw new Error('Incomplete test report');
 const report = { recordedAt: new Date().toISOString(), node: process.version, passed, failed, rows };
-writeFileSync('evaluation/engine.json', JSON.stringify(report, null, 2) + '\n');
+writeFileSync('evaluations/engine.json', JSON.stringify(report, null, 2) + '\n');
 writeFileSync(
-  'evaluation/ENGINE.md',
+  'evaluations/ENGINE.md',
   '# Deterministic engine checks\n\nNode ' +
     report.node +
     ' on ' +

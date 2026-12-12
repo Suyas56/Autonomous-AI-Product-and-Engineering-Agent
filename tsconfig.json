@@ -13,5 +13,5 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["src", "tests", "evaluation", "sandbox/collection-dashboard"]
+  "include": ["src", "tests", "evaluations", "scripts", "apps/backend", "sandbox/collection-dashboard"]
 }

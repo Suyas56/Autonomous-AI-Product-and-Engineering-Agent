@@ -5,7 +5,7 @@ import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { once } from 'node:events';
 import { makeEngine, actor, decision, RUN_TESTS, SOURCE_READ, FIX_EDITS } from './helpers.ts';
-import { server } from '../src/server.ts';
+import { server } from '../apps/backend/server.ts';
 import { runTestSuite } from '../src/tools/test-runner.ts';
 import { patchTarget, applyApprovedPatch } from '../src/tools/patch.ts';
 import { sha256 } from '../src/tools/registry.ts';
@@ -13,7 +13,7 @@ import { OpenAICompatibleProvider } from '../src/llm/openai-compatible.ts';
 import { ProductService } from '../src/product/product.ts';
 import { generatePrd } from '../src/prd/generate.ts';
 import { loadConfig } from '../src/config.ts';
-import { cases } from '../evaluation/cases.ts';
+import { cases } from '../evaluations/cases.ts';
 
 test('HTTP intake, ownership, concurrent run rejection, JSON contract, answer and audit', async (t) => {
   const rootDir = mkdtempSync(path.join(tmpdir(), 'api-'));

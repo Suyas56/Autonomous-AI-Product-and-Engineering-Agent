@@ -1,20 +1,20 @@
-import { reconcile } from './tools/collections.ts';
+import { reconcile } from '../../src/tools/collections.ts';
 import { createServer, type IncomingMessage } from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { z } from 'zod';
-import { loadConfig, type AppConfig } from './config.ts';
-import { ensureActors } from './cli.ts';
-import { accounts } from './security/accounts.ts';
-import { AuthorizationError, getActor } from './security/actors.ts';
-import { access, visible, lock, Busy } from './security/access.ts';
-import { openEngineDatabase } from './db/database.ts';
-import { createLLMProvider, type LLMProvider } from './llm/index.ts';
-import { OrgMemory } from './memory/org-memory.ts';
-import { createToolRegistry, sha256 } from './tools/registry.ts';
-import { Orchestrator } from './agent/orchestrator.ts';
-import { ProductService } from './product/product.ts';
-import { generatePrd, writeDraft, structuredDraft } from './prd/generate.ts';
+import { loadConfig, type AppConfig } from '../../src/config.ts';
+import { ensureActors } from '../../src/cli.ts';
+import { accounts } from '../../src/security/accounts.ts';
+import { AuthorizationError, getActor } from '../../src/security/actors.ts';
+import { access, visible, lock, Busy } from '../../src/security/access.ts';
+import { openEngineDatabase } from '../../src/db/database.ts';
+import { createLLMProvider, type LLMProvider } from '../../src/llm/index.ts';
+import { OrgMemory } from '../../src/memory/org-memory.ts';
+import { createToolRegistry, sha256 } from '../../src/tools/registry.ts';
+import { Orchestrator } from '../../src/agent/orchestrator.ts';
+import { ProductService } from '../../src/product/product.ts';
+import { generatePrd, writeDraft, structuredDraft } from '../../src/prd/generate.ts';
 import { commands, intake, evaluation, login, register } from './contract.ts';
 
 export function snapshot(agent: Orchestrator, p: ProductService, id: string) {
@@ -109,7 +109,7 @@ export function server(config: AppConfig = loadConfig(), provider?: LLMProvider)
       const route = url.pathname;
       if (req.method === 'GET' && ['/', '/console.js', '/workspace.js', '/views.js', '/console.css'].includes(route)) {
         const file = route === '/' ? 'index.html' : route.slice(1);
-        const content = readFileSync(path.join(import.meta.dirname, '../console', file));
+        const content = readFileSync(path.join(import.meta.dirname, '../frontend', file));
         res.writeHead(200, {
           'Content-Type':
             (route === '/' ? 'text/html' : route.endsWith('js') ? 'text/javascript' : 'text/css') + '; charset=utf-8',
@@ -222,7 +222,7 @@ export function server(config: AppConfig = loadConfig(), provider?: LLMProvider)
         if (route === '/api/evaluations')
           return ok(
             ['engine', 'live'].map((suite) => {
-              const file = path.join(config.rootDir, 'evaluation', suite + '.json');
+              const file = path.join(config.rootDir, 'evaluations', suite + '.json');
               return { suite, results: existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null };
             }),
           );
@@ -248,7 +248,7 @@ export function server(config: AppConfig = loadConfig(), provider?: LLMProvider)
         const release = lock(config.workspaceDir, 'evaluation');
         evaluating = name;
         a.audit.append(null, 'evaluation.started', { name, actorId: actor.id });
-        void import('../evaluation/run.ts')
+        void import('../../evaluations/run.ts')
           .then((m) => m.evaluate([name]))
           .then(() => {
             a.audit.append(null, 'evaluation.finished', { name, actorId: actor.id });

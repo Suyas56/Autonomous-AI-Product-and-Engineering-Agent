@@ -6,11 +6,12 @@ RUN npm ci --omit=dev --no-fund --no-audit
 COPY src src
 COPY sandbox sandbox
 COPY knowledge knowledge
-COPY console console
-COPY evaluation evaluation
+COPY apps apps
+COPY scripts scripts
+COPY evaluations evaluations
 RUN mkdir data && chown -R node:node /app
 USER node
 RUN npm run seed
 ENV HOST=0.0.0.0 PORT=4310 RESOLVEOS_RUNNER=wasm
 EXPOSE 4310
-CMD ["node","src/server.ts"]
+CMD ["node","apps/backend/server.ts"]

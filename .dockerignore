@@ -1,10 +1,11 @@
 *
 !package*.json
 !src/
-!console/
+!apps/
+!scripts/
 !sandbox/
 !knowledge/
-!evaluation/
+!evaluations/
 **/.env*
 **/.git
 **/data

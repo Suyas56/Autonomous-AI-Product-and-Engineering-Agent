@@ -10,12 +10,12 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/*.test.ts",
-    "seed": "node src/seed.ts",
+    "seed": "node scripts/seed.ts",
     "cli": "node --env-file-if-exists=.env src/cli.ts",
-    "eval:live": "node --env-file-if-exists=.env evaluation/run.ts",
-    "eval:repair": "node --env-file-if-exists=.env --test evaluation/live.eval.ts",
-    "eval:engine": "node evaluation/report.ts",
-    "start": "node --env-file-if-exists=.env src/server.ts"
+    "eval:live": "node --env-file-if-exists=.env evaluations/run.ts",
+    "eval:repair": "node --env-file-if-exists=.env --test evaluations/live.eval.ts",
+    "eval:engine": "node evaluations/report.ts",
+    "start": "node --env-file-if-exists=.env apps/backend/server.ts"
   },
   "dependencies": {
     "quickjs-emscripten": "^0.32.0",
