@@ -22,9 +22,9 @@ export function summarizeCollections(rows: TransactionRow[]): CollectionSummary 
 
   for (const t of rows) {
     totalDueCents += t.amount_due_cents;
-    if (t.status === 'paid') {
-      totalCollectedCents += t.amount_due_cents;
-      collectedByRegion[t.region] = (collectedByRegion[t.region] ?? 0) + t.amount_due_cents;
+    if (t.reversed === 0) {
+      totalCollectedCents += t.amount_paid_cents;
+      collectedByRegion[t.region] = (collectedByRegion[t.region] ?? 0) + t.amount_paid_cents;
     }
   }
 
