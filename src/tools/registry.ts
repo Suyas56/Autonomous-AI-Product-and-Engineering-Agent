@@ -74,7 +74,10 @@ export function createToolRegistry(memory: OrgMemory): ToolRegistry {
         return {id:w.id,problem:w.problem,status:w.status,classification:w.classificationLabel,updated:w.updatedAt,
           score:2*overlap/(terms.size+words.size||1)};
       }).filter(w=>w.score>=0.25).sort((a,b)=>b.score-a.score).slice(0,4).map(w=>({...w,
-        lastMessages:store.listMessages(w.id,3),prdVersions:store.db.prepare('SELECT version,sha256 FROM prd_versions WHERE workflow_id=?').all(w.id)}));
+        humanFeedback:store.listApprovals(w.id).filter(a=>a.status==='rejected' && a.note).slice(-2).map(a=>({reason:a.note?.slice(0,350),date:a.decidedAt})),
+          agreed:store.db.prepare("SELECT key,version,substr(statement,1,240) AS statement,created_at FROM requirements WHERE workflow_id=? AND status='approved' ORDER BY rowid DESC LIMIT 3").all(w.id),
+          resolution:store.db.prepare('SELECT status,created_at FROM resolutions WHERE workflow_id=? ORDER BY version DESC LIMIT 1').get(w.id),
+          lastMessages:store.listMessages(w.id,3),prdVersions:store.db.prepare('SELECT version,sha256 FROM prd_versions WHERE workflow_id=?').all(w.id)}));
       return {summary:hits.length+' related case(s)',content:JSON.stringify(hits)};
     }
   };

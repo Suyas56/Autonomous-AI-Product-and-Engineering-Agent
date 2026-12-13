@@ -4,6 +4,18 @@ ResolveOS investigates support reports and turns product requests into reviewabl
 
 [Watch the demo](demo/ResolveOS.mp4) | [Try all five scenarios](docs/DEMO_SCENARIOS.md) | [Review the results](evaluations/README.md) | [Read the limitations](docs/LIMITATIONS.md)
 
+## Start the five-case demo on Windows
+
+Start Docker Desktop with Linux containers and run the following from the project root in PowerShell. The five synthetic cases use scripted decisions with real sandbox validation. A Gemini key is optional for exploring them. Configure a local `.env` before starting if you want new live investigations.
+
+```powershell
+.\scripts\local-demo.ps1 Start
+```
+
+Open [the Docker workspace](http://127.0.0.1:4312). Under **Demo** select **Open demo credentials**, choose `data/docker-demo-tokens.json` and sign in as `finance-ops`. Switch to `product-manager` for product reviews or `requester` for intake. Never share the credentials file. See [local operations](docs/LOCAL_DEPLOYMENT.md) for backup, shutdown and the offline Node alternative.
+
+[Review the real draft PR](https://github.com/Suyas56/Autonomous-AI-Product-and-Engineering-Agent/pull/1) created from a separate live investigation. It requires repository access. The Docker rehearsal uses its own case IDs and never pushes to GitHub.
+
 ![Operations overview showing open cases, approvals and recent activity](demo/overview.png)
 
 ## A case from intake to review
@@ -54,7 +66,7 @@ flowchart LR
 - **Tickets** and **Follow-ups** show work across accessible cases. **Knowledge**, **Audit** and **Evaluations** expose the supporting records.
 - To add a requester, an administrator chooses **Invite requester** on Overview. Give the single-use code privately to the requester, who chooses **Register** within 24 hours. Passwords require at least 12 characters.
 
-The video shows a populated local installation. A fresh checkout starts without case history. Seeding creates the collections ledger.
+The Docker demo includes five cases. The standard Node setup below starts with an empty case list and a seeded collections ledger.
 
 ## Start on Windows
 
@@ -106,11 +118,11 @@ Remove-Item Env:NODE_ENV
 
 ## Demonstration
 
-Follow the [five scenario walkthrough](docs/DEMO_SCENARIOS.md). The short video covers the dashboard and productivity cases. The guide also covers classification changes, conflicting decisions and failed repairs.
+Follow the [five scenario walkthrough](docs/DEMO_SCENARIOS.md). The 96-second video shows all five offline examples followed by the live Gemini results.
 
 ## Verification
 
-The [recorded engine run](evaluations/ENGINE.md) passed 57 checks. The [recorded live runs](evaluations/LIVE.md) met 14 of 16 outcome checks and matched 12 of 16 target labels. These are development examples. A correct pause can still carry a wrong label.
+The [recorded engine run](evaluations/ENGINE.md) passed 60 checks. The [recorded live runs](evaluations/LIVE.md) met 13 of 16 outcome checks and matched 11 of 16 target labels. These are development examples. A correct pause can still carry a wrong label.
 
 GitHub Actions runs installation, type checking, tests, seeding, audit and `node scripts/smoke.ts` on pull requests and pushes to main. It uses no provider key.
 
@@ -121,6 +133,6 @@ GitHub Actions runs installation, type checking, tests, seeding, audit and `node
 
 ## Deployment
 
-Run `docker compose up --build` with a local `.env`. Port 4310 is bound to host loopback. Named volumes persist the engine and dashboard. Use `docker compose cp resolveos:/app/data/demo-tokens.json ./data/demo-tokens.json` only in an empty deployment directory with a private `data` folder. The Compose service uses WebAssembly and has no Docker socket. Docker was unavailable on the verification machine. The verified deployment is local Node on Windows.
+Run `docker compose up --build` with a local `.env`. Port 4310 is bound to host loopback. Named volumes persist the engine and dashboard. Use `docker compose cp resolveos:/app/data/demo-tokens.json ./data/demo-tokens.json` only in an empty deployment directory with a private `data` folder. The Compose service uses WebAssembly and has no Docker socket. Docker Desktop on WSL 2 and GitHub Actions both exercised the container deployment. The demo script uses a separate Compose project.
 
 For the optional Docker test runner use the **host** Node process, pre-pull `node:22.18.0-bookworm-slim` and set `RESOLVEOS_RUNNER=docker`. Missing infrastructure fails validation. The default WebAssembly mode supports the pure aggregate function and refuses edited host modules. See [decision log](docs/DECISION_LOG.md).

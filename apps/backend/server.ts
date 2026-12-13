@@ -1,3 +1,4 @@
+import { deliverReminders } from '../../src/product/reminders.ts';
 import { publishReview } from '../../src/tools/github.ts';
 import { reconcile } from '../../src/tools/collections.ts';
 import { createServer, type IncomingMessage } from 'node:http';
@@ -125,6 +126,12 @@ export function server(config: AppConfig = loadConfig(), provider?: LLMProvider)
         return;
       }
       limit(req.socket.remoteAddress ?? '', 240);
+      if (
+        process.env.RESOLVEOS_DEMO_ONLY === '1' &&
+        req.method === 'POST' &&
+        ['/api/login', '/api/register', '/api/invite', '/api/evaluations'].includes(route)
+      )
+        throw new HttpError(403, 'This isolated demo only accepts demo credentials.');
       if (req.method === 'POST' && (route === '/api/login' || route === '/api/register')) {
         limit('auth:' + req.socket.remoteAddress, 8);
         const input = await body(req);
@@ -188,6 +195,8 @@ export function server(config: AppConfig = loadConfig(), provider?: LLMProvider)
                       'workflow.escalated',
                       'patch.validated',
                       'ticket.created',
+                      'reminder.sent',
+                      'github.review',
                       'question.asked',
                       'prd.versioned',
                       'prd.approved',
@@ -492,6 +501,20 @@ export function server(config: AppConfig = loadConfig(), provider?: LLMProvider)
       });
     }
   });
+  const delegated = process.env.RESOLVEOS_REMINDER_TOKEN;
+  if (delegated) {
+    const tick = () => {
+      try {
+        deliverReminders(a, p, config.workspaceDir, delegated);
+      } catch {
+        console.error('Reminder scan failed. Check delegated role and case state.');
+      }
+    };
+    app.once('listening', tick);
+    const timer = setInterval(tick, 60_000);
+    timer.unref();
+    app.once('close', () => clearInterval(timer));
+  }
   app.on('close', () => db.close());
   return app;
 }

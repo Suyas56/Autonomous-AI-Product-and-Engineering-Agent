@@ -1,0 +1,13 @@
+services:
+  resolveos:
+    environment:
+      RESOLVEOS_GITHUB_TOKEN: ""
+      RESOLVEOS_REMINDER_TOKEN: ""
+    command:
+      - sh
+      - -ec
+      - |
+        if [ ! -f data/rehearsal/data/resolveos.db ]; then
+          node scripts/demo.ts --prepare
+        fi
+        exec node scripts/demo.ts

@@ -1,12 +1,12 @@
 # Five demonstrations
 
-Use the [setup guide](../README.md#start-on-windows) in a disposable checkout. A fresh seed gives you a deliberately faulty ledger calculation and no cases. Use separate browser sessions for the requester and reviewer. The live model can ask different questions or escalate. To review without a key, open the [saved model traces](../evaluations/live.json) by the names below and run `npm test` for deterministic checks.
+Use the [preloaded rehearsal](LOCAL_DEPLOYMENT.md) to inspect existing examples. To reproduce each from scratch, use the [setup guide](../README.md#start-on-windows) in a disposable checkout. A fresh seed gives you a deliberately faulty ledger calculation and no cases. Use separate browser sessions for the requester and reviewer. The live model can ask different questions or escalate. To review without a key, open the [saved model traces](../evaluations/live.json) by the names below and run `npm test` for deterministic checks.
 
 ## 1. Investigate incorrect totals
 
 As requester, submit **The collection dashboard is showing incorrect numbers.** If asked, specify November, all regions and collected cash versus receipts. Inspect Investigation and compare the same population. The historical API snapshot contains 240 rows. The synthetic ledger contains 400. The initial dashboard returns 12,279,724 cents against 13,985,321 expected. It skips partial payments and includes reversed paid transactions.
 
-Open Review. Compare the [sample diff](../demo/collection-fix.diff) with the suggested edit. In `repair` all eight tests passed and the case paused for Finance Ops. A different `finance-ops` actor can approve the exact tested patch in this disposable checkout. Check Collections again and validate delivery. The requester can confirm or reopen. Reseeding data alone will not restore the original source. Review is local Git only.
+Open Review. Compare the [sample diff](../demo/collection-fix.diff) with the suggested edit. In `repair` all eight tests passed and the case paused for Finance Ops. A different `finance-ops` actor can approve the exact tested patch in this disposable checkout. Check Collections again and validate delivery. The requester can confirm or reopen. Reseeding data alone will not restore the original source. In the standard server a configured reviewer can also open a GitHub draft. See [deployment notes](LOCAL_DEPLOYMENT.md).
 
 ## 2. Turn a productivity goal into a pilot
 
@@ -32,6 +32,6 @@ Run `node --test --test-name-pattern="scenario 4" tests/integration.test.ts` to 
 
 ## 5. Recover from a failed repair
 
-Compare `metric` (five passing tests, then eight passing after revision) with `regression` (a failed edit followed by seven passing tests and one injected failure). Review the failed validation, subsequent action and escalation. No failed patch should reach approval.
+Compare `metric` in [the previous run](../evaluations/previous-live.json) (five passing tests, then eight passing after revision) with `regression` (a failed edit followed by seven passing tests and one injected failure). Review the failed validation, subsequent action and escalation. No failed patch should reach approval.
 
 For a new live attempt run `npm run eval:live -- regression` in the disposable checkout. The harness injects a failure, uses a temporary sandbox and replaces that evaluation record. This can incur provider charges. A model that never proposes an edit will not exercise the regression. Check the test counts before claiming a reproduced failure.

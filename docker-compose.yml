@@ -17,7 +17,7 @@ services:
       PORT: 4310
       RESOLVEOS_RUNNER: wasm
     ports:
-      - "127.0.0.1:4310:4310"
+      - "127.0.0.1:${RESOLVEOS_PORT:-4310}:4310"
     volumes:
       - engine:/app/data
       - dashboard:/app/sandbox/collection-dashboard

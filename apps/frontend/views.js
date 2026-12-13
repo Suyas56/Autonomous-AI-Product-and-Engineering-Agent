@@ -126,6 +126,21 @@ async function evaluations(n) {
       }),
     );
   }
+  const estimate = live.filter((r) => r.model === 'gemini-3.1-flash-lite').flatMap((r) => r.calls ?? []);
+  const measured = estimate.filter((c) => Number.isFinite(c.prompt) && Number.isFinite(c.completion));
+  if (measured.length) {
+    const cost = measured.reduce((sum, c) => sum + (c.prompt * 0.25 + c.completion * 1.5) / 1000000, 0);
+    section(
+      'ESTIMATED TEXT COST  /  GEMINI 3.1 FLASH-LITE',
+      '$' +
+        cost.toFixed(4) +
+        ' at standard paid rates for ' +
+        measured.length +
+        ' of ' +
+        estimate.length +
+        ' recorded calls. Excludes missing usage, discounts and free tier. Actual charges may differ.',
+    );
+  }
   const count = live.filter((r) => r.tokens != null);
   if (live.length)
     section(

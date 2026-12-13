@@ -3,6 +3,7 @@
 !src/
 !apps/
 !scripts/
+!tests/helpers.ts
 !sandbox/
 !knowledge/
 !evaluations/

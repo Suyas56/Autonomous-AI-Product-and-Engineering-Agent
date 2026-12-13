@@ -35,3 +35,7 @@ Each entry: decision, reason, consequence.
 ## Combined workspace
 
 Keep a single local service for the case boards and collections dashboard. Using the existing sandbox runner lets the dashboard reflect approved source changes. Reusing actor authentication and audited product events preserves case history without a database reset. Invitation registration grants only requester access.
+
+## Deployment and external review
+
+The earlier local-only review decision is superseded. Use a hash-checked, single-file GitHub draft to expose a reviewable diff while keeping sandbox approval independent. Preserve the seeded defect on main for repeatable tests. Separate offline rehearsals from the real workspace and prevent the rehearsal from publishing. Use local Docker volumes and an authenticated reminder scan instead of a hosted database and outbound messages. This keeps the demo usable without public exposure or a paid service.

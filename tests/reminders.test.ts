@@ -1,0 +1,26 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { makeEngine, actor, ACTOR_TOKENS } from './helpers.ts';
+import { ProductService } from '../src/product/product.ts';
+import { deliverReminders } from '../src/product/reminders.ts';
+test('Reminder worker authenticates, skips completed items and delivers once across scans', () => {
+  const e = makeEngine([]);
+  const a = e.orchestrator;
+  const p = new ProductService(e.db, a.store, a.audit, e.sandboxRoot);
+  const who = actor(e.db, 'requester');
+  const { id } = a.start('An overdue ticket needs a reply', who);
+  a.store.updateWorkflow(id, { status: 'awaiting_user' });
+  const due = '2026-12-01T08:00:00Z';
+  p.addFollowup(id, 'Please verify totals', due, who);
+  const other = p.addFollowup(id, 'Done already', due, who);
+  p.completeFollowup(id, other.id, who);
+  const run = (token: string, at = Date.parse(due)) => deliverReminders(a, p, e.config.workspaceDir, token, at);
+  assert.throws(() => run(ACTOR_TOKENS.requester!));
+  const pm = ACTOR_TOKENS['product-manager']!;
+  assert.equal(run(pm, Date.parse(due) - 1), 0);
+  assert.equal(run(pm), 1);
+  assert.equal(run(pm), 0);
+  assert.match(a.store.listMessages(id, 2).at(-1)!.content, /Please verify totals/);
+  assert.equal(a.audit.verify().ok, true);
+  e.db.close();
+});

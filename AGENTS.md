@@ -19,7 +19,7 @@ zod for schemas. CLI and authenticated HTTP share the engine. See README.md for 
 ```
 npm install
 npm run typecheck          # tsc --noEmit
-npm test                   # 57 deterministic tests, scripted model, no key needed
+npm test                   # 60 deterministic tests, scripted model, no key needed
 npm run seed               # seed the sandbox DB (400 transactions)
 npm run cli -- audit       # verify audit chain; creates data/demo-tokens.json on first run
 npm run eval:live          # real model; needs LLM_API_KEY (and LLM_MODEL). See evaluations/LIVE.md.
@@ -34,7 +34,7 @@ cd sandbox/collection-dashboard && node --test test/*.test.ts  # pristine checko
 - Ownership of a path decides who approves. Edit `sandbox/collection-dashboard/governance.json`, not the code, to change ownership.
 - No arbitrary shell from model output. The only code execution is the registered test runner.
 - Scripted-model tests are engine tests. They do not prove model behaviour. Do not claim live results without running `eval:live`.
-- Do not claim a GitHub PR exists unless the integration created it. None is implemented.
+- Do not claim a GitHub PR exists unless the integration created it. Draft publication is opt-in on the standard server.
 - After schema changes, delete `data/resolveos.db` (no migrations).
 - Keep `npm run typecheck` and `npm test` green before finishing.
 

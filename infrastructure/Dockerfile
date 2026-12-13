@@ -8,6 +8,7 @@ COPY sandbox sandbox
 COPY knowledge knowledge
 COPY apps apps
 COPY scripts scripts
+COPY tests/helpers.ts tests/helpers.ts
 COPY evaluations evaluations
 RUN mkdir data && chown -R node:node /app
 USER node

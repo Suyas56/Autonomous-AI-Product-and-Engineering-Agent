@@ -4,19 +4,19 @@ Latest attempt per case. Exact label targets and mechanical outcome checks are i
 
 Case | Target | Last kind | State | Outcome check | Cited | Tools | Repeats blocked | ms | Tokens
 ---|---|---|---|---|---|---|---|---|---
-repair | bug | bug | awaiting_approval | true | true | 4 | 0 | 23671 | 16395
-discovery | feature | feature | completed | true | true | 1 | 0 | 14769 | 16281
-policy | compliance_restriction | compliance_restriction | completed | true | true | 3 | 0 | 16162 | 16952
-conflict | feature | compliance_restriction | awaiting_user | true | false | 0 | 0 | 5094 | 4879
-regression | bug | bug | escalated | true | true | 4 | 0 | 38490 | 22272
-metric | bug | bug | awaiting_approval | true | true | 4 | 0 | 35338 | 26851
-process | enhancement | feature | completed | true | true | 4 | 0 | 49288 | 35413
-hours | compliance_restriction | compliance_restriction | completed | true | true | 2 | 0 | 10853 | 9889
-retention | feature | compliance_restriction | awaiting_user | true | false | 0 | 0 | 4058 | 4296
-failure | bug | bug | escalated | true | true | 3 | 0 | 43721 | 22554
-export | feature | feature | awaiting_user | false | true | 3 | 0 | 17182 | 11081
-unknown | needs_information | needs_information | awaiting_user | true | false | 0 | 0 | 1868 | 1764
-queue | needs_information | needs_information | awaiting_user | true | true | 8 | 0 | 47551 | 31677
-permissions | config_operational | compliance_restriction | completed | true | true | 2 | 0 | 14071 | 8757
-timezone | config_operational | config_operational | completed | true | true | 4 | 0 | 31243 | 19877
-language | feature | feature | awaiting_user | false | true | 7 | 0 | 27460 | 30607
+repair | bug | bug | awaiting_approval | true | true | 4 | 0 | 33929 | 20439
+discovery | feature | feature | completed | true | true | 1 | 0 | 18031 | 18929
+policy | compliance_restriction | compliance_restriction | completed | true | true | 3 | 0 | 28048 | 16952
+conflict | feature | compliance_restriction | awaiting_user | true | false | 0 | 0 | 4865 | 4879
+regression | bug | bug | escalated | true | true | 4 | 0 | 30090 | 22291
+metric | bug | bug | awaiting_approval | true | true | 5 | 0 | 27344 | 19315
+process | enhancement | feature | completed | true | true | 3 | 0 | 25859 | 21393
+hours | compliance_restriction | compliance_restriction | completed | true | true | 1 | 0 | 14879 | 7216
+retention | feature | compliance_restriction | awaiting_user | true | false | 0 | 0 | 5680 | 4581
+failure | bug | bug | escalated | true | true | 3 | 0 | 30321 | 16738
+export | feature | feature | awaiting_user | false | true | 2 | 0 | 26112 | 9321
+unknown | needs_information | needs_information | awaiting_user | true | false | 0 | 0 | 1436 | 1850
+queue | needs_information | needs_information | awaiting_user | true | true | 4 | 0 | 10356 | 13239
+permissions | config_operational | compliance_restriction | escalated | false | true | 2 | 0 | 8363 | 9268
+timezone | config_operational | compliance_restriction | completed | true | true | 2 | 0 | 16817 | 11086
+language | feature | feature | awaiting_user | false | true | 8 | 0 | 26034 | 30809

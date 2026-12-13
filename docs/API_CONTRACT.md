@@ -109,15 +109,15 @@ Audited denials: `approval.denied`, `product.denied`.
 | `completed` | Agent finished | `prd`, `resolve`, `confirm`, or `reopen` |
 | `escalated` | Limits hit or unrecoverable failure | human handoff |
 
-Patch status (`patch.status`): `proposed` Ã¢â€ â€™ `validated` Ã¢â€ â€™ `applied`, or `failed_validation`, `rejected`, `stale`.
+Patch status (`patch.status`): `proposed` ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ `validated` ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ `applied`, or `failed_validation`, `rejected`, `stale`.
 
-Approval status: `pending` Ã¢â€ â€™ `approved` | `rejected` | `expired`.
+Approval status: `pending` ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ `approved` | `rejected` | `expired`.
 
 Resolution status (`resolutions.status`): `validated` | `failed` | `confirmed` | `reopened`.
 
 Ticket status: `open` | `in_progress` | `blocked` | `done` | `reopened`.
 
-Requirement status: `draft` Ã¢â€ â€™ `approved` Ã¢â€ â€™ `superseded`.
+Requirement status: `draft` ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ `approved` ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ `superseded`.
 
 ## Operations
 
@@ -127,9 +127,9 @@ Each row is a CLI command and the matching module call. `actor` is always the au
 
 | CLI | Module call | Input | Output |
 |---|---|---|---|
-| `start <problemÃ¢â‚¬Â¦>` | `orchestrator.start(problem, actor)` then `orchestrator.run(id)` | free-text problem | workflow summary |
+| `start <problemÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦>` | `orchestrator.start(problem, actor)` then `orchestrator.run(id)` | free-text problem | workflow summary |
 | `status <id>` | `summarize()` in `src/cli.ts` (reads `store.getWorkflow`, `store.pendingApproval`, etc.) | workflow id | status, facts, hypotheses, questions, patches, approvals |
-| `answer <id> <textÃ¢â‚¬Â¦>` | `orchestrator.answer(id, text, actor)` then `run` | human reply | workflow summary |
+| `answer <id> <textÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦>` | `orchestrator.answer(id, text, actor)` then `run` | human reply | workflow summary |
 | `run <id>` | `orchestrator.run(id)` | workflow id | summary after the loop stops |
 | `audit [id]` | `AuditLog.list(id)` + `AuditLog.verify()` | optional id | event lines, `audit chain: intact` or `BROKEN at seq N` |
 
@@ -140,22 +140,22 @@ workflow and audits `workflow.duplicate_submitted`.
 
 | CLI | Module call | Input | Output |
 |---|---|---|---|
-| `approve <id> <approvalId> [noteÃ¢â‚¬Â¦]` | `orchestrator.approve(id, approvalId, actor, note)` | approval id | patch applied, suite re-run, status |
-| `reject <id> <approvalId> [noteÃ¢â‚¬Â¦]` | `orchestrator.reject(...)` | approval id | workflow back to `running` |
+| `approve <id> <approvalId> [noteÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦]` | `orchestrator.approve(id, approvalId, actor, note)` | approval id | patch applied, suite re-run, status |
+| `reject <id> <approvalId> [noteÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦]` | `orchestrator.reject(...)` | approval id | workflow back to `running` |
 
-Approval checks, in order: authenticated Ã¢â€ â€™ approval pending Ã¢â€ â€™ not stale Ã¢â€ â€™ actor is not the requester Ã¢â€ â€™
-actor role matches the file's required approver Ã¢â€ â€™ patch hash equals the validated hash. On apply, the
+Approval checks, in order: authenticated ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ approval pending ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ not stale ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ actor is not the requester ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢
+actor role matches the file's required approver ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ patch hash equals the validated hash. On apply, the
 suite re-runs and the file is restored if it fails.
 
 ### Requirements, tickets, follow-ups (product)
 
 | CLI | Module call | Input | Rules |
 |---|---|---|---|
-| `req-add <id> <key> <statement> <acc,Ã¢â‚¬Â¦> <metrics,Ã¢â‚¬Â¦> [alts,Ã¢â‚¬Â¦]` | `product.addRequirement` | semicolon lists | acceptance and metrics required; creates a new version as `draft` |
+| `req-add <id> <key> <statement> <acc,ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦> <metrics,ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦> [alts,ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦]` | `product.addRequirement` | semicolon lists | acceptance and metrics required; creates a new version as `draft` |
 | `req-approve <id> <key> <version>` | `product.approveRequirement` | version number | `product_manager`, `finance_ops`, `compliance`, or `administrator`; requester cannot; engineer cannot |
-| `ticket-add <id> <title> [owner] [blockers,Ã¢â‚¬Â¦]` | `product.createTicket` | | status `open`; cannot start while a blocker is open |
+| `ticket-add <id> <title> [owner] [blockers,ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦]` | `product.createTicket` | | status `open`; cannot start while a blocker is open |
 | `ticket-status <id> <ticketId> <status>` | `product.setTicketStatus` | ticket status | |
-| `followup-add <id> <textÃ¢â‚¬Â¦>` | `product.addFollowup` | | status pending |
+| `followup-add <id> <textÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦>` | `product.addFollowup` | | status pending |
 | `followup-done <id> <followupId>` | `product.completeFollowup` | | |
 | `product <id>` | `productSummary(id)` | | JSON: workflow, requirements, tickets, followups, latestResolution, prdVersions |
 
@@ -170,7 +170,7 @@ Requester updates: `product.requesterUpdate(id, text, actor)` (audit `requester.
 |---|---|---|
 | `resolve <id>` | `product.validateResolution(id, actor)` | Runs the real regression suite. Repairs need an applied patch and passing tests. Product delivery requires a stakeholder observation, approved requirements and completed tickets. All paths require completed investigation, resolved conflicts and no pending follow-ups. Writes a `resolutions` row. |
 | `confirm <id>` | `product.confirmResolution(id, actor)` | Requester only. Needs a validated resolution. |
-| `reopen <id> <reasonÃ¢â‚¬Â¦>` | `product.reopen(id, reason, actor)` | Only when the case is `completed` or `escalated`. Sets tickets to `reopened`, adds a follow-up. |
+| `reopen <id> <reasonÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦>` | `product.reopen(id, reason, actor)` | Only when the case is `completed` or `escalated`. Sets tickets to `reopened`, adds a follow-up. |
 
 `resolve` output (JSON):
 
@@ -219,3 +219,7 @@ Example:
 ```
 
 Payloads always include `actorId` when a human acted.
+
+## Local operations and draft reviews
+
+`GET /healthz` is anonymous and returns only readiness. `POST /api/cases/{id}/pullrequest` requires `{"approvalId":"A1"}` using the actual pending ID. A successful response includes a `github.review` event with the reviewer, patch, head commit and URL. It does not consume approval. The request uses server-side configuration only. The audit event `reminder.sent` records a reminder key, recipient and authenticated actor.

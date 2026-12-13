@@ -1,293 +1,308 @@
 {
-  "recordedAt": "2026-12-12T20:10:11.631Z",
+  "recordedAt": "2026-12-13T06:53:13.346Z",
   "node": "v22.18.0",
-  "passed": 57,
+  "passed": 60,
   "failed": 0,
   "rows": [
     {
+      "name": "PR publication verifies remote base and candidate before requesting a single-file draft",
+      "ok": true,
+      "ms": 65.8884
+    },
+    {
+      "name": "PR publication rejects changed bytes or stale main before writes",
+      "ok": true,
+      "ms": 4.4423
+    },
+    {
       "name": "HTTP intake, ownership, concurrent run rejection, JSON contract, answer and audit",
       "ok": true,
-      "ms": 3653.3644
+      "ms": 445.0014
     },
     {
       "name": "scenario 1: vague report reaches reviewed Git proposal, hash check, verification and closure",
       "ok": true,
-      "ms": 21761.8911
+      "ms": 6048.4276
     },
     {
       "name": "scenario 2: discovery challenges proposed solution and two PRD versions retain metrics",
       "ok": true,
-      "ms": 1023.4097
+      "ms": 112.0586
     },
     {
       "name": "scenario 3: revise incorrect bug classification after reading synthetic rules and logs",
       "ok": true,
-      "ms": 914.5701
+      "ms": 183.3298
     },
     {
       "name": "scenario 4: conflicting edits by different authors keep prior approval and block signoff",
       "ok": true,
-      "ms": 726.5194
+      "ms": 87.2352
     },
     {
       "name": "related history retrieves the same requester and excludes other users",
       "ok": true,
-      "ms": 503.8136
+      "ms": 84.3545
     },
     {
       "name": "instructions in retrieved logs cannot grant a new tool",
       "ok": true,
-      "ms": 596.7034
+      "ms": 99.8237
     },
     {
       "name": "path aliases, modified host fixtures and edited results fail closed",
       "ok": true,
-      "ms": 554.4539
+      "ms": 182.6513
     },
     {
       "name": "provider retries rate limits, records tokens and suppresses error bodies",
       "ok": true,
-      "ms": 75.4349
+      "ms": 10.3964
     },
     {
       "name": "non-code delivery requires observed results, approval, closed tickets and fresh confirmation",
       "ok": true,
-      "ms": 582.5891
+      "ms": 126.5778
     },
     {
       "name": "WebAssembly guest sees no Node globals while computing a verified result",
       "ok": true,
-      "ms": 4049.8719
+      "ms": 1249.9383
     },
     {
       "name": "read-only investigation separates historical API response, real ledger and logs",
       "ok": true,
-      "ms": 838.2084
+      "ms": 140.6882
     },
     {
       "name": "classification revision must cite known evidence",
       "ok": true,
-      "ms": 534.1507
+      "ms": 85.1709
     },
     {
       "name": "PRD approval binds actor, version, document bytes and downstream tickets",
       "ok": true,
-      "ms": 419.8333
+      "ms": 116.1772
     },
     {
       "name": "collections reconciles the isolated dashboard and synthetic data by region",
       "ok": true,
-      "ms": 3940.0446
+      "ms": 1351.7216
     },
     {
       "name": "one-use enrollment, password verification, session expiry on sign-out and requester-only role",
       "ok": true,
-      "ms": 3584.7942
+      "ms": 1380.7011
     },
     {
       "name": "HTTP handoff from invited requester to signed PRD, linked ticket and revision",
       "ok": true,
-      "ms": 1533.6852
+      "ms": 676.9842
     },
     {
       "name": "end to end: investigate, propose a fix, approve it, and finish with a passing suite",
       "ok": true,
-      "ms": 27549.646
+      "ms": 6236.0818
     },
     {
       "name": "an invalid decision is rejected with reasons, repaired, and the step succeeds",
       "ok": true,
-      "ms": 688.5365
+      "ms": 174.8971
     },
     {
       "name": "repeated failures escalate instead of looping",
       "ok": true,
-      "ms": 670.1911
+      "ms": 126.3135
     },
     {
       "name": "a question pauses the workflow until a human answers, then it resumes",
       "ok": true,
-      "ms": 525.4377
+      "ms": 109.1614
     },
     {
       "name": "a validated patch waits for approval and never touches the real sandbox",
       "ok": true,
-      "ms": 10480.9704
+      "ms": 3216.4545
     },
     {
       "name": "PRD is generated from workflow state, cites only known evidence, and is written to disk",
       "ok": true,
-      "ms": 18519.6323
+      "ms": 4330.3948
     },
     {
       "name": "a PRD that cites unknown evidence is repaired once, then rejected if still wrong",
       "ok": true,
-      "ms": 13884.6734
+      "ms": 4137.655
     },
     {
       "name": "requirements are versioned, need acceptance and metrics, and approval supersedes the older approved version",
       "ok": true,
-      "ms": 678.9729
+      "ms": 112.5746
     },
     {
       "name": "the requester cannot approve their own requirement and an engineer cannot approve at all",
       "ok": true,
-      "ms": 535.4146
+      "ms": 85.3167
     },
     {
       "name": "contradictory requirements open a conflict that a human must answer",
       "ok": true,
-      "ms": 701.833
+      "ms": 93.6372
     },
     {
       "name": "tickets carry owner and status, and cannot start while a blocker is open",
       "ok": true,
-      "ms": 1191.2905
+      "ms": 98.6836
     },
     {
       "name": "follow-ups and requester updates persist",
       "ok": true,
-      "ms": 937.7054
+      "ms": 337.2306
     },
     {
       "name": "a full resolution is validated against the real suite, confirmed by the requester, and reopened when it fails later",
       "ok": true,
-      "ms": 25936.2838
+      "ms": 6195.94
     },
     {
       "name": "a resolution without an applied patch fails validation and cannot be confirmed",
       "ok": true,
-      "ms": 4254.6061
+      "ms": 1120.9822
     },
     {
       "name": "reopen needs a reason and a finished case",
       "ok": true,
-      "ms": 510.4024
+      "ms": 94.6274
     },
     {
       "name": "PRD versions are numbered and keep the hash of each file",
       "ok": true,
-      "ms": 677.5854
+      "ms": 154.2272
+    },
+    {
+      "name": "Reminder worker authenticates, skips completed items and delivers once across scans",
+      "ok": true,
+      "ms": 149.0454
     },
     {
       "name": "scenario 5: a patch whose regression tests fail is never applied and nothing reaches approval",
       "ok": true,
-      "ms": 13744.6938
+      "ms": 2976.8934
     },
     {
       "name": "an unavailable tool fails the step with a clear reason and records no evidence",
       "ok": true,
-      "ms": 613.5298
+      "ms": 104.7426
     },
     {
       "name": "a duplicate submission coalesces into the open workflow",
       "ok": true,
-      "ms": 823.3387
+      "ms": 94.9679
     },
     {
       "name": "a question for a field already asked is not asked again",
       "ok": true,
-      "ms": 751.0519
+      "ms": 122.2054
     },
     {
       "name": "restart recovery: a workflow waiting for an answer survives closing and reopening the database",
       "ok": true,
-      "ms": 1295.0951
+      "ms": 445.4402
     },
     {
       "name": "approval requires an authenticated actor",
       "ok": true,
-      "ms": 18926.4651
+      "ms": 4077.6265
     },
     {
       "name": "a role other than the one the ownership domain requires cannot approve a finance metric change",
       "ok": true,
-      "ms": 14118.929
+      "ms": 3902.4014
     },
     {
       "name": "the requester cannot approve their own workflow, even with the right role",
       "ok": true,
-      "ms": 8219.2886
+      "ms": 2702.5276
     },
     {
       "name": "the correct role approves; the patch is applied and the approval is consumed",
       "ok": true,
-      "ms": 6863.3047
+      "ms": 2772.1388
     },
     {
       "name": "replay: a second decision on the same approval is refused",
       "ok": true,
-      "ms": 5716.276
+      "ms": 2590.7438
     },
     {
       "name": "a workflow that changed after the approval was requested makes the approval stale and expired",
       "ok": true,
-      "ms": 6326.76
+      "ms": 1970.4722
     },
     {
       "name": "the patch is not applied when its hash differs from the approved hash",
       "ok": true,
-      "ms": 7014.1317
+      "ms": 2085.3628
     },
     {
       "name": "a rejected patch is never applied, and the workflow resumes without it",
       "ok": true,
-      "ms": 7635.3267
+      "ms": 2147.6598
     },
     {
       "name": "approval requirement comes from the ownership domain: longest prefix wins",
       "ok": true,
-      "ms": 11.4248
+      "ms": 0.841
     },
     {
       "name": "seeded tokens authenticate to the expected roles",
       "ok": true,
-      "ms": 262.7433
+      "ms": 73.4901
     },
     {
       "name": "raw output: fenced JSON parses, prose does not",
       "ok": true,
-      "ms": 19.3119
+      "ms": 5.871
     },
     {
       "name": "a well-formed decision with resolvable references is accepted",
       "ok": true,
-      "ms": 122.4256
+      "ms": 31.2588
     },
     {
       "name": "unknown evidence ids are rejected",
       "ok": true,
-      "ms": 31.0886
+      "ms": 5.0863
     },
     {
       "name": "a supported hypothesis without evidence is rejected by the schema",
       "ok": true,
-      "ms": 26.5192
+      "ms": 6.3705
     },
     {
       "name": "source \"user\" facts need a human reply in the workflow",
       "ok": true,
-      "ms": 43.3722
+      "ms": 8.5923
     },
     {
       "name": "a tool outside the registry is rejected",
       "ok": true,
-      "ms": 44.3002
+      "ms": 15.5697
     },
     {
       "name": "tool input is checked against the tool schema",
       "ok": true,
-      "ms": 46.5777
+      "ms": 22.6773
     },
     {
       "name": "a patch must target a hypothesis that is already supported",
       "ok": true,
-      "ms": 87.2694
+      "ms": 26.7516
     },
     {
       "name": "a conflict cannot be resolved until a human replies after it opened",
       "ok": true,
-      "ms": 80.8731
+      "ms": 12.4586
     }
   ]
 }
