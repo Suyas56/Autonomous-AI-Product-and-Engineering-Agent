@@ -1,3 +1,4 @@
+import { publishReview } from '../../src/tools/github.ts';
 import { reconcile } from '../../src/tools/collections.ts';
 import { createServer, type IncomingMessage } from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
@@ -20,6 +21,7 @@ import { commands, intake, evaluation, login, register } from './contract.ts';
 export function snapshot(agent: Orchestrator, p: ProductService, id: string) {
   const s = agent.store;
   return {
+    githubEnabled: Boolean(process.env.RESOLVEOS_GITHUB_REPO && process.env.RESOLVEOS_GITHUB_TOKEN),
     workflow: s.getWorkflow(id),
     messages: s.listMessages(id, 500),
     questions: s.listQuestions(id),
@@ -290,6 +292,45 @@ export function server(config: AppConfig = loadConfig(), provider?: LLMProvider)
           case 'run':
             parse(c.run);
             break;
+          case 'pullrequest': {
+            const { approvalId } = parse(c.pullrequest);
+            const repo = process.env.RESOLVEOS_GITHUB_REPO,
+              token = process.env.RESOLVEOS_GITHUB_TOKEN;
+            if (!repo || !token) throw new HttpError(503, 'GitHub integration is disabled');
+            const release = lock(config.workspaceDir, 'sandbox');
+            try {
+              const { approval, patch, content } = a.reviewCandidate(id, approvalId, actor);
+              const validation = patch.validation as { ok: boolean; passed: number; failed: number };
+              if (
+                !validation.ok ||
+                validation.passed !== 8 ||
+                validation.failed !== 0 ||
+                patch.targetFile !== 'src/aggregate.ts'
+              )
+                throw new HttpError(409, 'A fully validated aggregate is required');
+              if (!a.audit.list(id).some((e) => e.type === 'github.review' && e.payload.approvalId === approvalId)) {
+                const result = await publishReview(
+                  { repo, token },
+                  {
+                    caseId: id,
+                    file: patch.targetFile,
+                    content,
+                    baseHash: patch.baseSha256,
+                    digest: approval.patchSha256,
+                  },
+                ).catch((err) => {
+                  const reason = /^GitHub HTTP \d+$/.test(err.message)
+                    ? err.message
+                    : 'Check GitHub permissions, base file and review branch';
+                  throw new HttpError(409, reason);
+                });
+                a.audit.append(id, 'github.review', { actorId: actor.id, approvalId, patchId: patch.id, ...result });
+              }
+            } finally {
+              release();
+            }
+            break;
+          }
           case 'approve':
           case 'reject': {
             const x = parse(c.approve);

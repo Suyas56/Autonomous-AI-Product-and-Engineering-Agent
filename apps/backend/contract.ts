@@ -21,6 +21,7 @@ export const intake = z.strictObject({ problem: text });
 export const commands = {
   run: empty,
   answer: z.strictObject({ text }),
+  pullrequest: z.strictObject({approvalId:key}),
   approve: review,
   reject: review,
   prd: empty,

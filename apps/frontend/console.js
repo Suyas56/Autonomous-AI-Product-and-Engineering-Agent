@@ -208,8 +208,19 @@ function draw() {
       const approval = v.approvals.find((x) => x.patchId === p.id);
       if (approval) {
         const row = section(approval.status + '   /   ' + approval.requiredRole, approval.note);
+        const pr = v.audit.find((e) => e.type === 'github.review' && e.payload.approvalId === approval.id);
+        if (pr && /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+$/.test(pr.payload.url)) {
+          const link = el('a', 'GitHub review #' + pr.payload.number);
+          link.href = pr.payload.url;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          row.append(link);
+        }
         if (approval.status === 'pending' && approval.requiredRole === user.role && w.requestedBy !== user.id) {
           row.append(
+            ...(v.githubEnabled && !pr && p.targetFile === 'src/aggregate.ts'
+              ? [button('Open draft PR', () => act('pullrequest', { approvalId: approval.id }))]
+              : []),
             button('Approve and verify', () => act('approve', { approvalId: approval.id })),
             button('Reject', () => act('reject', { approvalId: approval.id }), 'warning'),
           );

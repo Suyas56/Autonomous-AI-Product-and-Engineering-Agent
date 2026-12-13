@@ -145,7 +145,7 @@ export class Orchestrator {
    * (role, self-approval, replay, version, patch hash) is enforced here, on the server side.
    * Approved patches are applied to the real sandbox and re-tested.
    */
-  async approve(workflowId: string, approvalId: string, actor: Actor | null, note: string | null = null): Promise<Workflow> {
+  reviewCandidate(workflowId: string, approvalId: string, actor: Actor | null) {
     const { config } = this.deps;
     const approval = this.authorizeDecision(workflowId, approvalId, actor, 'approve');
     const patch = this.store.getPatch(workflowId, approval.patchId);
@@ -160,6 +160,13 @@ export class Orchestrator {
     if (!proposed.ok || sha256(proposed.content) !== approval.patchSha256 || !patch.resultSha256 || patch.resultSha256 !== approval.patchSha256) {
       this.denyDecision(workflowId, approvalId, actor!, 'hash_mismatch', 'patch no longer matches the hash that was validated');
     }
+    if (!proposed.ok) throw Error('Invalid candidate');
+    return { approval, patch, content: proposed.content };
+  }
+
+  async approve(workflowId: string, approvalId: string, actor: Actor | null, note: string | null = null): Promise<Workflow> {
+    const {config} = this.deps;
+    const {approval,patch} = this.reviewCandidate(workflowId,approvalId,actor);
     this.store.decideApproval(workflowId, approvalId, 'approved', actor!, note);
     this.audit.append(workflowId, 'approval.approved', { approvalId, patchId: patch.id, actorId: actor!.id, role: actor!.role, patchSha256: approval.patchSha256 });
 
