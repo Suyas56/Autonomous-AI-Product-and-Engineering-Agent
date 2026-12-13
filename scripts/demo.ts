@@ -1,5 +1,5 @@
 // Offline rehearsal in a separate workspace. Never open or modify the user's case database.
-import { readFileSync, existsSync, cpSync, mkdirSync } from 'node:fs';
+import { writeFileSync, readFileSync, existsSync, cpSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { once } from 'node:events';
 import assert from 'node:assert/strict';
@@ -10,12 +10,32 @@ import { decision, FIX_EDITS, SOURCE_READ, RUN_TESTS } from '../tests/helpers.ts
 import { cases } from '../evaluations/cases.ts';
 
 const root = defaultRootDir();
-const dir = path.join(root, 'data', 'rehearsal');
-const config = loadConfig({ rootDir: dir }, {});
-const seed = process.argv.includes('--prepare');
-if (seed) delete process.env.RESOLVEOS_REMINDER_TOKEN;
-if (seed) {
-  if (existsSync(dir)) throw Error('Use a fresh checkout. Rehearsal data already exists.');
+delete process.env.RESOLVEOS_GITHUB_TOKEN;
+delete process.env.RESOLVEOS_GITHUB_REPO;
+const workspace = path.join(root, 'data', 'rehearsal');
+const tourRoot = path.join(root, 'data', 'tour-v1');
+const credentials = (dir: string) => JSON.parse(readFileSync(path.join(dir, 'data/demo-tokens.json'), 'utf8'));
+if (process.argv.includes('--prepare')) {
+  await prepare(workspace);
+} else {
+  const config = loadConfig({ rootDir: workspace }, {});
+  if (!existsSync(config.dbPath)) throw Error('Run npm run demo:prepare first');
+  if (!existsSync(path.join(tourRoot, 'ready'))) await prepare(tourRoot);
+  for (const dir of [workspace, tourRoot])
+    for (const name of ['engine.json', 'live.json'])
+      cpSync(path.join(root, 'evaluations', name), path.join(dir, 'evaluations', name));
+  const tour = server(loadConfig({ rootDir: tourRoot }, {}), undefined, { guided: credentials(tourRoot) });
+  process.env.RESOLVEOS_REMINDER_TOKEN = credentials(workspace)['product-manager'];
+  const port = Number(process.env.PORT ?? 4311);
+  server({ ...config, llm: loadConfig().llm }, undefined, { rehearsal: tour }).listen(
+    port,
+    process.env.HOST ?? '127.0.0.1',
+    () => console.log('Local demo ready on port', port),
+  );
+}
+async function prepare(dir: string) {
+  const config = loadConfig({ rootDir: dir }, {});
+  if (existsSync(dir)) throw Error('Workspace already exists. Preserve it and use a fresh checkout for preparation.');
   mkdirSync(dir, { recursive: true });
   for (const folder of ['knowledge', 'sandbox', 'evaluations'])
     cpSync(path.join(root, folder), path.join(dir, folder), {
@@ -23,27 +43,12 @@ if (seed) {
       filter: (f) => !f.endsWith('.lock') && !f.includes('.suite-'),
     });
   assert(existsSync(path.join(config.sandboxRoot, 'data/collections.db')), 'Run npm run seed first');
-} else if (!existsSync(config.dbPath)) throw Error('Run npm run demo:prepare first');
-if (!seed) {
-  for (const name of ['engine.json', 'live.json'])
-    cpSync(path.join(root, 'evaluations', name), path.join(dir, 'evaluations', name));
-  const credentials = JSON.parse(readFileSync(path.join(dir, 'data/demo-tokens.json'), 'utf8'));
-  process.env.RESOLVEOS_REMINDER_TOKEN = credentials['product-manager'];
-}
-delete process.env.RESOLVEOS_GITHUB_TOKEN;
-delete process.env.RESOLVEOS_GITHUB_REPO;
-const llm = new ScriptedLLMProvider([]);
-const port = Number(process.env.PORT ?? 4311);
-const api = server(seed ? config : { ...config, llm: loadConfig().llm }, seed ? llm : undefined).listen(
-  seed ? 0 : port,
-  seed ? '127.0.0.1' : (process.env.HOST ?? '127.0.0.1'),
-);
-await once(api, 'listening');
-const addr = api.address();
-assert(addr && typeof addr !== 'string');
-const base = 'http://127.0.0.1:' + addr.port;
-if (!seed) console.log('Rehearsal workspace', base, 'Credentials in data/rehearsal/data/demo-tokens.json');
-else
+  const llm = new ScriptedLLMProvider([]);
+  const api = server(config, llm).listen(0, '127.0.0.1');
+  await once(api, 'listening');
+  const addr = api.address();
+  assert(addr && typeof addr !== 'string');
+  const base = 'http://127.0.0.1:' + addr.port;
   try {
     const tokens = JSON.parse(readFileSync(path.join(dir, 'data/demo-tokens.json'), 'utf8'));
     async function call(route: string, body?: object, role = 'requester') {
@@ -200,3 +205,6 @@ else
   } finally {
     api.close();
   }
+
+  if (dir === tourRoot) writeFileSync(path.join(dir, 'ready'), '1');
+}

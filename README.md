@@ -12,7 +12,7 @@ Start Docker Desktop with Linux containers and run the following from the projec
 .\scripts\local-demo.ps1 Start
 ```
 
-Open [the Docker workspace](http://127.0.0.1:4312). Under **Demo** select **Open demo credentials**, choose `data/docker-demo-tokens.json` and sign in as `finance-ops`. Switch to `product-manager` for product reviews or `requester` for intake. Never share the credentials file. See [local operations](docs/LOCAL_DEPLOYMENT.md) for backup, shutdown and the offline Node alternative.
+Open [the Docker workspace](http://127.0.0.1:4312). Choose **Explore five scenarios** for a read-only tour. Switch perspectives in the sidebar, use Ctrl+K or Cmd+K to search, and open Conversation to compare a report with its evidence. For authenticated actions choose **Sign in to make changes**, select **Open demo credentials**, choose `data/docker-demo-tokens.json` and sign in as `finance-ops`. Switch to `product-manager` for product reviews or `requester` for intake. Never share the credentials file. See [local operations](docs/LOCAL_DEPLOYMENT.md) for backup, shutdown and the offline Node alternative.
 
 [Review the real draft PR](https://github.com/Suyas56/Autonomous-AI-Product-and-Engineering-Agent/pull/1) created from a separate live investigation. It requires repository access. The Docker rehearsal uses its own case IDs and never pushes to GitHub.
 
@@ -118,11 +118,11 @@ Remove-Item Env:NODE_ENV
 
 ## Demonstration
 
-Follow the [five scenario walkthrough](docs/DEMO_SCENARIOS.md). The 96-second video shows all five offline examples followed by the live Gemini results.
+Follow the [five scenario walkthrough](docs/DEMO_SCENARIOS.md). The short video shows all five offline examples followed by the live Gemini results.
 
 ## Verification
 
-The [recorded engine run](evaluations/ENGINE.md) passed 60 checks. The [recorded live runs](evaluations/LIVE.md) met 13 of 16 outcome checks and matched 11 of 16 target labels. These are development examples. A correct pause can still carry a wrong label.
+The [recorded engine run](evaluations/ENGINE.md) passed 63 checks. The [recorded live runs](evaluations/LIVE.md) met 13 of 16 outcome checks and matched 11 of 16 target labels. These are development examples. A correct pause can still carry a wrong label.
 
 GitHub Actions runs installation, type checking, tests, seeding, audit and `node scripts/smoke.ts` on pull requests and pushes to main. It uses no provider key.
 

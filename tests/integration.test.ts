@@ -274,7 +274,7 @@ test('provider retries rate limits, records tokens and suppresses error bodies',
   const req = { messages: [], jsonMode: true };
   assert.equal(await llm.complete(req), '{}');
   assert.equal(llm.calls[1]?.tokens, 21);
-  await assert.rejects(llm.complete(req), /^Error: Provider unavailable or invalid response \(HTTP 401\)$/);
+  await assert.rejects(llm.complete(req), /^Error: Provider unavailable or invalid response \(HTTP 401\)\. Check the API key and model access, then restart the service\.$/);
 });
 
 test('non-code delivery requires observed results, approval, closed tickets and fresh confirmation', async () => {

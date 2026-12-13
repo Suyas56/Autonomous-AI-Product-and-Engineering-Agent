@@ -2,7 +2,7 @@
 
 ## Docker Desktop
 
-Start Docker Desktop with Linux containers. From the repository root, run `.\\scripts\\local-demo.ps1 Start` in PowerShell. It builds the app, binds only `127.0.0.1:4312`, creates an isolated rehearsal on first boot and verifies five cases. Use **Demo > Open demo credentials** and select `data/docker-demo-tokens.json`. That file grants demo administrator privileges. Keep it local.
+Start Docker Desktop with Linux containers. From the repository root, run `.\\scripts\\local-demo.ps1 Start` in PowerShell. It builds the app, binds only `127.0.0.1:4312`, creates an isolated rehearsal on first boot and verifies five cases. Click **Explore five scenarios** for the read-only guide. To make changes, use **Sign in to make changes > Open demo credentials** and select `data/docker-demo-tokens.json`. That file grants demo administrator privileges. Keep it local.
 
 - `.\\scripts\\local-demo.ps1 Status` checks readiness, refreshes local credentials and verifies authenticated access.
 - `.\\scripts\\local-demo.ps1 Backup` briefly stops the demo, copies the rehearsal directory into a timestamped private folder under `data`, and brings the service back up. The backup contains tokens. Keep it out of source control.
@@ -10,6 +10,12 @@ Start Docker Desktop with Linux containers. From the repository root, run `.\\sc
 - The loopback health endpoint `/healthz` checks SQLite and the seeded ledger. The login verification checks the actual cases. The service uses the registered WebAssembly runner without mounting a Docker socket.
 
 For a Node-only rehearsal, first seed a pristine checkout, then run `npm run demo:prepare` once and `npm run demo`. Use port 4311 and `data/rehearsal/data/demo-tokens.json`. The standard Node server runs separately on 4310. Each workspace has its own actors. Do not interchange their credentials.
+
+## Tour and spending controls
+
+The tour uses an independent SQLite database and a separate sandbox. Role previews are limited to requester, Finance Ops, product manager, compliance and engineer. The tour does not call an AI provider, publish changes or grant write access. It uses a 30-minute session that is replaced on each switch. The five examples are scripted. Their cards open the relevant evidence, document or review.
+
+The credentialed rehearsal permits eight additional cases beyond the five examples, at most 20 further user messages per case and 40 provider attempts per UTC day across all roles. Retries count. This limits request volume, not the total currency amount. In the rehearsal, live evaluation runs, password registration, invitations and GitHub publication are disabled. Use the standard server for those operations.
 
 ## Live model and ownership
 

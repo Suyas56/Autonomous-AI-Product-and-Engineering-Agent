@@ -39,3 +39,7 @@ Keep a single local service for the case boards and collections dashboard. Using
 ## Deployment and external review
 
 The earlier local-only review decision is superseded. Use a hash-checked, single-file GitHub draft to expose a reviewable diff while keeping sandbox approval independent. Preserve the seeded defect on main for repeatable tests. Separate offline rehearsals from the real workspace and prevent the rehearsal from publishing. Use local Docker volumes and an authenticated reminder scan instead of a hosted database and outbound messages. This keeps the demo usable without public exposure or a paid service.
+
+## Guided tour
+
+A separate synthetic tour database lets reviewers switch perspectives without sharing the authenticated rehearsal or publishing changes. Roles rotate short-lived session credentials and every write request is denied in the guide. Direct authenticated access is still required to test approval and editing. Daily model-attempt limits are stored in the rehearsal audit trail to survive restarts.

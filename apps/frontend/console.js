@@ -1,4 +1,5 @@
 const $ = (q) => document.querySelector(q);
+let touring = false;
 let token = '',
   id = '',
   tab = 'Conversation',
@@ -42,12 +43,16 @@ function button(text, fn, cls) {
   return b;
 }
 async function api(route, payload) {
-  const r = await fetch('/api/' + route, {
+  const r = await fetch('/api/' + (touring ? 'tour/' : '') + route, {
     method: payload ? 'POST' : 'GET',
     headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   });
   const reply = await r.json();
+  if (!r.ok && r.status === 401 && touring) {
+    setTimeout(() => location.reload(), 1800);
+    throw Error('Tour session expired. Returning to the start page.');
+  }
   if (!r.ok) throw Error(reply.error.code + ' - ' + reply.error.message);
   return reply.data;
 }
@@ -68,6 +73,7 @@ function heading(text, meta = '') {
   $('#crumb').textContent = 'Workspace   /   ' + active;
   $('#title').replaceChildren(el('small', meta), el('h1', text));
   $('nav').replaceChildren();
+  out.classList.remove('paired');
   out.replaceChildren();
 }
 async function queue() {
@@ -154,7 +160,7 @@ function draw() {
   const v = view,
     w = v.workflow;
   heading(w.problem, w.id + '   /   ' + w.requestedBy + '   /   STEP ' + w.step);
-  $('#title').append(badge(w.status), document.createTextNode('   ' + (w.classificationLabel || 'Unclassified')));
+  $('#title').append(badge(w.status), document.createTextNode('   ' + (w.classificationLabel || (touring?'Scripted scenario':'Unclassified'))));
   for (const t of ['Conversation', 'Investigation', 'Review', 'Product', 'Delivery', 'Audit'])
     $('nav').append(
       button(
@@ -166,13 +172,20 @@ function draw() {
         tab === t ? 'selected' : '',
       ),
     );
+  if (touring && tab === 'Delivery') {
+    for (const t of v.tickets) section(t.id + ' / ' + pretty(t.status), t.title + ' / ' + t.owner);
+    for (const f of v.followups) section(f.id + ' / ' + f.status, f.text);
+    if (v.resolution) detail('Resolution', v.resolution, true);
+    if (!out.children.length) section('DELIVERY', 'No delivery activity yet.');
+    return;
+  }
   if (tab === 'Conversation') {
     for (const m of v.messages)
       if (m.role !== 'tool')
         section(m.role.toUpperCase() + '   ' + new Date(m.createdAt).toLocaleTimeString(), m.content, m.role);
-    if (w.status === 'awaiting_user') form('Send answer', 'answer', { text: 'Answer the open questions' });
+    if (!touring && w.status === 'awaiting_user') form('Send answer', 'answer', { text: 'Answer the open questions' });
     if (w.status === 'running' && w.inFlight) section('INVESTIGATING', 'Processing step ' + w.step + '...');
-    if (w.status === 'running' && !w.inFlight) out.append(button('Continue case', () => act('run')));
+    if (!touring && w.status === 'running' && !w.inFlight) out.append(button('Continue case', () => act('run')));
     if (w.status === 'awaiting_approval')
       out.append(
         button('Review proposal', () => {
@@ -180,8 +193,16 @@ function draw() {
           draw();
         }),
       );
-    if (w.escalationReason) section('HUMAN HANDOFF', w.escalationReason);
+    if (w.escalationReason) {
+      section('HUMAN HANDOFF', w.escalationReason);
+      if (!touring && /LLM call failed/.test(w.escalationReason))
+        section(
+          'NEXT STEP',
+          'After correcting the provider settings, reopen this case from Delivery and resume the investigation.',
+        );
+    }
     form('Post requester update', 'update', { text: 'Progress or next steps' });
+    pairEvidence(v);
   }
   if (tab === 'Investigation') {
     out.append(el('h3', 'Classification history'));
@@ -310,7 +331,7 @@ function draw() {
       editor.append(fields);
       out.append(editor);
     }
-    if (v.draft && v.review?.approvedBy) {
+    if (!touring && v.draft && v.review?.approvedBy) {
       const card = section('ASSIGN FROM APPROVED PRD', 'Select a requirement to prepare an engineering ticket.');
       for (const req of v.draft.requirements)
         card.append(

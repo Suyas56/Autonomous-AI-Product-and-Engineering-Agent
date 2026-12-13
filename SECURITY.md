@@ -18,3 +18,7 @@ Use the registered isolated runner for candidate code. Keep the host runtime, go
 ## Reporting
 
 Contact the repository owner privately with the commit ID, reproduction steps using synthetic data, expected behavior and impact. Use GitHub private vulnerability reporting if enabled. Omit tokens, passwords, invitations, customer information and raw database files.
+
+## Guided tour
+
+Anyone who can reach the demo server can read the scripted tour. Keep the server on loopback and use only synthetic sandbox data, policies and evaluation reports. The tour does not use the editable case database. Role changes invalidate the previous short-lived token and cannot grant approval powers.

@@ -8,6 +8,7 @@
     <script src="/console.js" defer></script>
     <script src="/workspace.js" defer></script>
     <script src="/views.js" defer></script>
+    <script src="/tour.js" defer></script>
   </head>
   <body>
     <div id="error" role="alert" hidden></div>
@@ -18,41 +19,49 @@
           <small>WORKSPACE ACCESS</small>
           <h1>Welcome back</h1>
           <p>Sign in to investigate issues, review changes and track delivery.</p>
-          <div id="modes">
-            <button type="button" class="mode on">Demo</button><button type="button" class="mode">Sign in</button
-            ><button type="button" class="mode">Register</button>
+          <div id="guided" hidden>
+            <button type="button" id="begin">Explore five scenarios <span aria-hidden="true">&rarr;</span></button>
+            <p>Scripted, read-only tour &middot; No key needed</p>
+            <button type="button" class="plain" id="editable">Sign in to make changes</button>
           </div>
-          <div id="member" hidden>
-            <label for="email">Email</label><input type="email" id="email" autocomplete="username" disabled required />
-            <label for="password">Password</label
-            ><input
-              type="password"
-              id="password"
-              autocomplete="current-password"
-              minlength="12"
-              placeholder="At least 12 characters"
-              disabled
-              required
-            />
-            <div id="invite-field" hidden>
-              <label for="invitation">Invitation from administrator</label
-              ><input id="invitation" type="password" autocomplete="off" disabled required />
+          <div id="normal-login">
+            <div id="modes">
+              <button type="button" class="mode on">Demo</button><button type="button" class="mode">Sign in</button
+              ><button type="button" class="mode">Register</button>
             </div>
-          </div>
-          <div id="token-field">
-            <label for="secret">Access token</label>
-            <input id="secret" type="password" autocomplete="off" placeholder="Paste your role token" required />
-          </div>
-          <button id="submit-login">Sign in</button>
-          <div id="demo-options">
-            <div class="or">or</div>
-            <label class="file" for="credentials">Open demo credentials</label>
-            <input type="file" accept=".json" id="credentials" hidden />
-            <div id="roles"></div>
-            <p class="hint">
-              Select <code>data/demo-tokens.json</code> or the supplied reviewer file. Only the selected token is sent to the
-              server.
-            </p>
+            <div id="member" hidden>
+              <label for="email">Email</label
+              ><input type="email" id="email" autocomplete="username" disabled required />
+              <label for="password">Password</label
+              ><input
+                type="password"
+                id="password"
+                autocomplete="current-password"
+                minlength="12"
+                placeholder="At least 12 characters"
+                disabled
+                required
+              />
+              <div id="invite-field" hidden>
+                <label for="invitation">Invitation from administrator</label
+                ><input id="invitation" type="password" autocomplete="off" disabled required />
+              </div>
+            </div>
+            <div id="token-field">
+              <label for="secret">Access token</label>
+              <input id="secret" type="password" autocomplete="off" placeholder="Paste your role token" required />
+            </div>
+            <button id="submit-login">Sign in</button>
+            <div id="demo-options">
+              <div class="or">or</div>
+              <label class="file" for="credentials">Open demo credentials</label>
+              <input type="file" accept=".json" id="credentials" hidden />
+              <div id="roles"></div>
+              <p class="hint">
+                Select <code>data/demo-tokens.json</code> or the supplied reviewer file. Only the selected token is sent
+                to the server.
+              </p>
+            </div>
           </div>
         </form>
         <footer>Demo workspace &nbsp; / &nbsp; Synthetic data</footer>
@@ -107,7 +116,11 @@
         <header>
           <button id="menu" aria-label="Toggle menu">Menu</button>
           <div id="crumb"></div>
-          <div class="right"><button id="find">Search cases</button><span id="health"></span></div>
+          <div class="right">
+            <button id="quick" aria-label="Quick navigation">Ctrl K</button
+            ><button id="theme" aria-label="Toggle dark mode">Dark</button><button id="find">Search cases</button
+            ><span id="health"></span>
+          </div>
         </header>
         <article>
           <div id="title"></div>
@@ -116,6 +129,12 @@
         </article>
       </main>
     </div>
+    <dialog id="commands" aria-label="Quick navigation">
+      <button type="button" class="plain" id="dismiss">Close</button>
+      <small>GO TO</small>
+      <input id="match" aria-label="Search pages and cases" placeholder="Search pages and cases" autocomplete="off" />
+      <div id="options"></div>
+    </dialog>
     <dialog id="modal">
       <form id="intake">
         <button type="button" id="close" aria-label="Close">x</button>

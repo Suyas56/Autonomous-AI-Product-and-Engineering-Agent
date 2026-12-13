@@ -27,17 +27,19 @@ async function collections(request) {
           ' the non-reversed payment total. Values are in currency units.',
   );
   info.append(
-    button('Investigate discrepancy', () =>
-      intake(
-        'The collection dashboard reports ' +
-          data.reported +
-          ' cents and the policy ledger reports ' +
-          data.ledger +
-          ' cents across ' +
-          data.rows.length +
-          ' transactions. Please investigate this discrepancy.',
-      ),
-    ),
+    touring
+      ? button('View investigation', () => select(work.find((w) => w.scenario === 0).id, 'Investigation'))
+      : button('Investigate discrepancy', () =>
+          intake(
+            'The collection dashboard reports ' +
+              data.reported +
+              ' cents and the policy ledger reports ' +
+              data.ledger +
+              ' cents across ' +
+              data.rows.length +
+              ' transactions. Please investigate this discrepancy.',
+          ),
+        ),
   );
   const chart = panel('Regional comparison');
   const max = Math.max(...data.regions.flatMap((r) => [r.ledger, r.reported]), 1);
@@ -112,7 +114,7 @@ async function evaluations(n) {
     ['Cited evidence', score('cited'), 'Knowledge'],
   ]);
   if (status.running) section('RUNNING', status.running);
-  if (user.role === 'administrator' && !status.running) {
+  if (user.role === 'administrator' && !user.rehearsal && !status.running) {
     const names = (await api('contract')).evaluation.properties.name.enum;
     if (n !== serial) return;
     const selector = el('select');
@@ -236,6 +238,7 @@ async function enter(value) {
       'plain',
     ),
   );
+  if (touring) installPerspective();
   await navigate('Overview');
 }
 let mode = 0;
@@ -281,12 +284,13 @@ $('#credentials').onchange = (e) =>
     if (!$('#roles').children.length) throw Error('No demo tokens found.');
   });
 setInterval(() => {
-  if (document.hidden || $('#modal').open || document.activeElement.closest('form')) return;
+  if (touring || document.hidden || $('#modal').open || document.activeElement.closest('form')) return;
   if (id && view) refresh().catch(fail);
 }, 2500);
 setInterval(() => {
   if (
     !document.hidden &&
+    !touring &&
     user &&
     !id &&
     !$('#modal').open &&

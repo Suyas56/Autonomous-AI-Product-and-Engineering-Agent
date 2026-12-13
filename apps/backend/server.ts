@@ -1,3 +1,6 @@
+import { cases as scenarioFixtures } from '../../evaluations/cases.ts';
+import { AsyncLocalStorage } from 'node:async_hooks';
+import { perspectives, tourSessions, chargeAttempt } from './tour.ts';
 import { deliverReminders } from '../../src/product/reminders.ts';
 import { publishReview } from '../../src/tools/github.ts';
 import { reconcile } from '../../src/tools/collections.ts';
@@ -72,16 +75,33 @@ async function body(req: IncomingMessage) {
     throw new HttpError(400, 'Malformed JSON');
   }
 }
-export function server(config: AppConfig = loadConfig(), provider?: LLMProvider) {
+export function server(
+  config: AppConfig = loadConfig(),
+  provider?: LLMProvider,
+  mode?: { guided: Record<string, string> } | { rehearsal: ReturnType<typeof createServer> },
+) {
   const db = openEngineDatabase(config.dbPath);
   ensureActors(db, path.join(config.rootDir, 'data'));
   const memory = new OrgMemory(db);
   memory.index([config.knowledgeDir, path.join(config.sandboxRoot, 'policies')]);
+  const tour = mode && 'rehearsal' in mode ? mode.rehearsal : undefined;
+  const acting = new AsyncLocalStorage<string>();
+  const charge = tour
+    ? () => {
+        const identity = acting.getStore();
+        if (!identity) throw Error('Provider requires an authenticated session');
+        chargeAttempt(db, a.audit, identity);
+      }
+    : undefined;
   const llm =
     provider ??
-    ({ name: 'live', complete: (request) => createLLMProvider(config).complete(request) } satisfies LLMProvider);
+    ({
+      name: 'live',
+      complete: (request) => createLLMProvider(config, charge).complete(request),
+    } satisfies LLMProvider);
   const a = new Orchestrator({ config, db, llm, tools: createToolRegistry(memory) });
   const members = accounts(db, a.audit);
+  const guide = mode && 'guided' in mode ? tourSessions(db, a.audit, mode.guided) : null;
   const s = a.store,
     p = new ProductService(db, s, a.audit, config.sandboxRoot);
   const counts = new Map<string, number>();
@@ -110,12 +130,21 @@ export function server(config: AppConfig = loadConfig(), provider?: LLMProvider)
     try {
       const url = new URL(req.url ?? '/', 'http://localhost');
       const route = url.pathname;
+      if (tour && route.startsWith('/api/tour/')) {
+        req.url = '/api/' + route.slice('/api/tour/'.length) + url.search;
+        tour.emit('request', req, res);
+        return;
+      }
+      if (route === '/api/demo' && req.method === 'GET') return ok({ enabled: Boolean(tour) });
       if (req.method === 'GET' && route === '/healthz') {
         db.prepare('SELECT 1 FROM workflows LIMIT 1').get();
         const ready = existsSync(path.join(config.sandboxRoot, 'data/collections.db'));
         return send(ready ? 200 : 503, { ready });
       }
-      if (req.method === 'GET' && ['/', '/console.js', '/workspace.js', '/views.js', '/console.css'].includes(route)) {
+      if (
+        req.method === 'GET' &&
+        ['/', '/console.js', '/workspace.js', '/views.js', '/console.css', '/tour.js'].includes(route)
+      ) {
         const file = route === '/' ? 'index.html' : route.slice(1);
         const content = readFileSync(path.join(import.meta.dirname, '../frontend', file));
         res.writeHead(200, {
@@ -126,8 +155,23 @@ export function server(config: AppConfig = loadConfig(), provider?: LLMProvider)
         return;
       }
       limit(req.socket.remoteAddress ?? '', 240);
+      const bearer = /^Bearer ([^\s]+)$/.exec(req.headers.authorization ?? '')?.[1];
+      if (guide && req.method === 'POST') {
+        limit('tour', 20);
+        if (route === '/api/start') {
+          z.strictObject({}).parse(await body(req));
+          return ok(guide.start());
+        }
+        if (!guide.resolve(bearer)) throw new AuthorizationError('unauthenticated', 'Tour expired');
+        if (route === '/api/switch') return ok(guide.switch(bearer!, await body(req)));
+        if (route === '/api/logout') {
+          guide.logout(bearer!);
+          return ok({});
+        }
+        throw new HttpError(403, 'The guided tour is read-only.');
+      }
       if (
-        process.env.RESOLVEOS_DEMO_ONLY === '1' &&
+        (tour || process.env.RESOLVEOS_DEMO_ONLY === '1') &&
         req.method === 'POST' &&
         ['/api/login', '/api/register', '/api/invite', '/api/evaluations'].includes(route)
       )
@@ -142,8 +186,7 @@ export function server(config: AppConfig = loadConfig(), provider?: LLMProvider)
         const x = login.parse(input);
         return ok(await members.login(x.email, x.password));
       }
-      const bearer = /^Bearer ([^\s]+)$/.exec(req.headers.authorization ?? '')?.[1];
-      const actor = members.resolve(bearer);
+      const actor = guide ? guide.resolve(bearer) : members.resolve(bearer);
       if (!actor) throw new AuthorizationError('unauthenticated', 'Valid bearer token required');
       const match = /^\/api\/cases\/(wf_[a-f0-9]{8})(?:\/([a-z]+))?$/.exec(route);
       const id = match?.[1],
@@ -173,6 +216,7 @@ export function server(config: AppConfig = loadConfig(), provider?: LLMProvider)
               const review = p.prdReview(w.id);
               return {
                 ...w,
+                scenario: mode ? scenarioFixtures.slice(0, 5).findIndex((c) => c[1] === w.problem) : -1,
                 review,
                 approval: s.pendingApproval(w.id),
                 questions: s.listQuestions(w.id).filter((q) => q.status === 'open'),
@@ -215,7 +259,7 @@ export function server(config: AppConfig = loadConfig(), provider?: LLMProvider)
             integrity: a.audit.verify(),
           });
         }
-        if (route === '/api/me') return ok(actor);
+        if (route === '/api/me') return ok(guide ? { ...actor, perspectives } : tour ? { ...actor, rehearsal: true } : actor);
         if (route === '/api/contract')
           return ok(
             Object.fromEntries(
@@ -244,6 +288,16 @@ export function server(config: AppConfig = loadConfig(), provider?: LLMProvider)
           );
       }
       if (req.method !== 'POST') throw new HttpError(404, 'Unknown route');
+      if (tour) {
+        acting.enterWith(actor.id);
+        if (route === '/api/cases' && s.listWorkflows().length >= 13)
+          throw new HttpError(
+            429,
+            'Eight additional demo cases have been created. Use the standard workspace for more.',
+          );
+        if (op === 'answer' && id && s.listMessages(id, 500).filter((m) => m.role === 'user').length >= 21)
+          throw new HttpError(429, 'This demo case has reached its reply limit.');
+      }
       limit(actor.id, 24);
       const input = await body(req);
       if (route === '/api/invite') {
@@ -501,7 +555,8 @@ export function server(config: AppConfig = loadConfig(), provider?: LLMProvider)
       });
     }
   });
-  const delegated = process.env.RESOLVEOS_REMINDER_TOKEN;
+  if (tour) app.once('close', () => tour.emit('close'));
+  const delegated = guide || provider ? undefined : process.env.RESOLVEOS_REMINDER_TOKEN;
   if (delegated) {
     const tick = () => {
       try {

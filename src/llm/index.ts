@@ -5,10 +5,11 @@ import type { LLMProvider } from './types.ts';
 export type { LLMProvider, LLMRequest, LLMMessage } from './types.ts';
 export { ScriptedLLMProvider } from './scripted.ts';
 
-export function createLLMProvider(config: AppConfig): LLMProvider {
+export function createLLMProvider(config: AppConfig, beforeAttempt?: () => void): LLMProvider {
   switch (config.llm.provider) {
     case 'openai-compatible':
       return new OpenAICompatibleProvider({
+        beforeAttempt,
         baseUrl: config.llm.baseUrl,
         apiKey: config.llm.apiKey,
         model: config.llm.model,

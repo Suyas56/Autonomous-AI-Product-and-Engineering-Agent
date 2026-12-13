@@ -35,5 +35,5 @@ try {
   $headers=@{Authorization="Bearer $($credentials.requester)"}
   $cases=(Invoke-RestMethod 'http://127.0.0.1:4312/api/cases' -Headers $headers).data
   if ($cases.Count -lt 5) { throw 'Rehearsal cases missing' }
-  Write-Output "Verified $($cases.Count) cases. Open http://127.0.0.1:4312 and select $file under Demo. Keep this file private."
+  Write-Output "Verified $($cases.Count) cases. Open http://127.0.0.1:4312 and choose Explore five scenarios. For editable access choose Sign in to make changes, then Open demo credentials and select $file. Keep this file private."
 } finally { Pop-Location }

@@ -16,6 +16,6 @@ Windows Node 22.18.0. The recovered baseline has 72 files and 40 passing engine 
 
 ## Verification notes
 
-The 60 deterministic tests include HTTP registration, version-specific product review, stale tickets, reminder delivery and mocked GitHub failures. A real GitHub draft was opened for the tested aggregation change. The reviewer still owns approval. Branch changes after publication require another review on GitHub. There is no automatic merge.
+The 63 deterministic tests include HTTP registration, version-specific product review, stale tickets, reminder delivery and mocked GitHub failures. A real GitHub draft was opened for the tested aggregation change. The reviewer still owns approval. Branch changes after publication require another review on GitHub. There is no automatic merge.
 
 The five prerecorded cases are offline simulations. The separate [live report](../evaluations/README.md) includes real Gemini outcomes and prior results. Reminders appear in the case thread and activity feed. They require the server to be running. No email or external messaging is sent.

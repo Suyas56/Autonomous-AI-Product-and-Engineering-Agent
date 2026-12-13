@@ -1,6 +1,7 @@
 import type { LLMProvider, LLMRequest } from './types.ts';
 
 export interface OpenAICompatibleOptions {
+  beforeAttempt?: () => void;
   baseUrl: string;
   apiKey: string;
   model: string;
@@ -23,8 +24,8 @@ export class OpenAICompatibleProvider implements LLMProvider {
 
   constructor(options: OpenAICompatibleOptions) {
     this.options = options;
-    if (!options.apiKey) throw new Error('LLM_API_KEY is required for the openai-compatible provider');
-    if (!options.model) throw new Error('LLM_MODEL is required for the openai-compatible provider');
+    if (!options.apiKey) throw new Error('LLM_API_KEY is missing. Set it in .env and restart the service.');
+    if (!options.model) throw new Error('LLM_MODEL is missing. Select a model in .env and restart the service.');
   }
 
   async complete(request: LLMRequest): Promise<string> {
@@ -40,6 +41,7 @@ export class OpenAICompatibleProvider implements LLMProvider {
     if (endpoint.protocol !== 'https:' && !['localhost', '127.0.0.1', '[::1]'].includes(endpoint.hostname))
       throw new Error('Provider requires HTTPS or loopback');
     for (let i = 0; i < 3; i++) {
+      this.options.beforeAttempt?.();
       const call = {
         ms: 0,
         status: 0,
@@ -81,8 +83,24 @@ export class OpenAICompatibleProvider implements LLMProvider {
       }
       if (i < 2) await new Promise((resolve) => setTimeout(resolve, wait));
     }
-    throw new Error(
-      'Provider unavailable or invalid response (HTTP ' + (this.calls.at(-1)?.status || 'timeout/network') + ')',
-    );
+    throw new Error(providerFailure(this.calls.at(-1)?.status ?? 0));
   }
+}
+
+export function providerFailure(status: number) {
+  const reason =
+    status === 401 || status === 403
+      ? 'Check the API key and model access, then restart the service.'
+      : status === 429
+        ? 'Rate or quota limit reached. Check your quota and retry later.'
+        : status === 404
+          ? 'Model or endpoint unavailable. Check LLM_MODEL and LLM_BASE_URL.'
+          : status === 400
+            ? 'Request rejected. Check the configured model, key and JSON support.'
+            : status === 0 || status === 408 || status === 504
+              ? 'Connection timed out or failed. Check network access and LLM_TIMEOUT_MS.'
+              : status >= 500
+                ? 'Service unavailable. Wait for recovery before retrying.'
+                : 'Unexpected response. Check the provider settings and JSON support.';
+  return 'Provider unavailable or invalid response (HTTP ' + (status || 'timeout/network') + '). ' + reason;
 }

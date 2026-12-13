@@ -1,6 +1,6 @@
 # Release coverage
 
-Updated 13 December 2026 IST. The 40-test recovered baseline is retained. [Engine results](../evaluations/ENGINE.md) cover 60 deterministic checks. [Live evaluations](../evaluations/README.md) report real provider calls and earlier failures separately. The original assignment was read from Downloads and is not bundled.
+Updated 13 December 2026 IST. The 40-test recovered baseline is retained. [Engine results](../evaluations/ENGINE.md) cover 63 deterministic checks. [Live evaluations](../evaluations/README.md) report real provider calls and earlier failures separately. The original assignment was read from Downloads and is not bundled.
 
 | Requirement | Implementation and evidence | Remaining limitation |
 |---|---|---|

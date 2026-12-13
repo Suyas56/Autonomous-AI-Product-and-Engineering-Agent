@@ -109,15 +109,15 @@ Audited denials: `approval.denied`, `product.denied`.
 | `completed` | Agent finished | `prd`, `resolve`, `confirm`, or `reopen` |
 | `escalated` | Limits hit or unrecoverable failure | human handoff |
 
-Patch status (`patch.status`): `proposed` ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ `validated` ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ `applied`, or `failed_validation`, `rejected`, `stale`.
+Patch status (`patch.status`): `proposed` ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ `validated` ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ `applied`, or `failed_validation`, `rejected`, `stale`.
 
-Approval status: `pending` ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ `approved` | `rejected` | `expired`.
+Approval status: `pending` ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ `approved` | `rejected` | `expired`.
 
 Resolution status (`resolutions.status`): `validated` | `failed` | `confirmed` | `reopened`.
 
 Ticket status: `open` | `in_progress` | `blocked` | `done` | `reopened`.
 
-Requirement status: `draft` ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ `approved` ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ `superseded`.
+Requirement status: `draft` ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ `approved` ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ `superseded`.
 
 ## Operations
 
@@ -127,9 +127,9 @@ Each row is a CLI command and the matching module call. `actor` is always the au
 
 | CLI | Module call | Input | Output |
 |---|---|---|---|
-| `start <problemÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦>` | `orchestrator.start(problem, actor)` then `orchestrator.run(id)` | free-text problem | workflow summary |
+| `start <problemÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦>` | `orchestrator.start(problem, actor)` then `orchestrator.run(id)` | free-text problem | workflow summary |
 | `status <id>` | `summarize()` in `src/cli.ts` (reads `store.getWorkflow`, `store.pendingApproval`, etc.) | workflow id | status, facts, hypotheses, questions, patches, approvals |
-| `answer <id> <textÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦>` | `orchestrator.answer(id, text, actor)` then `run` | human reply | workflow summary |
+| `answer <id> <textÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦>` | `orchestrator.answer(id, text, actor)` then `run` | human reply | workflow summary |
 | `run <id>` | `orchestrator.run(id)` | workflow id | summary after the loop stops |
 | `audit [id]` | `AuditLog.list(id)` + `AuditLog.verify()` | optional id | event lines, `audit chain: intact` or `BROKEN at seq N` |
 
@@ -140,22 +140,22 @@ workflow and audits `workflow.duplicate_submitted`.
 
 | CLI | Module call | Input | Output |
 |---|---|---|---|
-| `approve <id> <approvalId> [noteÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦]` | `orchestrator.approve(id, approvalId, actor, note)` | approval id | patch applied, suite re-run, status |
-| `reject <id> <approvalId> [noteÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦]` | `orchestrator.reject(...)` | approval id | workflow back to `running` |
+| `approve <id> <approvalId> [noteÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦]` | `orchestrator.approve(id, approvalId, actor, note)` | approval id | patch applied, suite re-run, status |
+| `reject <id> <approvalId> [noteÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦]` | `orchestrator.reject(...)` | approval id | workflow back to `running` |
 
-Approval checks, in order: authenticated ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ approval pending ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ not stale ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ actor is not the requester ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢
-actor role matches the file's required approver ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ patch hash equals the validated hash. On apply, the
+Approval checks, in order: authenticated ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ approval pending ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ not stale ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ actor is not the requester ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢
+actor role matches the file's required approver ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ patch hash equals the validated hash. On apply, the
 suite re-runs and the file is restored if it fails.
 
 ### Requirements, tickets, follow-ups (product)
 
 | CLI | Module call | Input | Rules |
 |---|---|---|---|
-| `req-add <id> <key> <statement> <acc,ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦> <metrics,ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦> [alts,ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦]` | `product.addRequirement` | semicolon lists | acceptance and metrics required; creates a new version as `draft` |
+| `req-add <id> <key> <statement> <acc,ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦> <metrics,ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦> [alts,ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦]` | `product.addRequirement` | semicolon lists | acceptance and metrics required; creates a new version as `draft` |
 | `req-approve <id> <key> <version>` | `product.approveRequirement` | version number | `product_manager`, `finance_ops`, `compliance`, or `administrator`; requester cannot; engineer cannot |
-| `ticket-add <id> <title> [owner] [blockers,ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦]` | `product.createTicket` | | status `open`; cannot start while a blocker is open |
+| `ticket-add <id> <title> [owner] [blockers,ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦]` | `product.createTicket` | | status `open`; cannot start while a blocker is open |
 | `ticket-status <id> <ticketId> <status>` | `product.setTicketStatus` | ticket status | |
-| `followup-add <id> <textÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦>` | `product.addFollowup` | | status pending |
+| `followup-add <id> <textÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦>` | `product.addFollowup` | | status pending |
 | `followup-done <id> <followupId>` | `product.completeFollowup` | | |
 | `product <id>` | `productSummary(id)` | | JSON: workflow, requirements, tickets, followups, latestResolution, prdVersions |
 
@@ -170,7 +170,7 @@ Requester updates: `product.requesterUpdate(id, text, actor)` (audit `requester.
 |---|---|---|
 | `resolve <id>` | `product.validateResolution(id, actor)` | Runs the real regression suite. Repairs need an applied patch and passing tests. Product delivery requires a stakeholder observation, approved requirements and completed tickets. All paths require completed investigation, resolved conflicts and no pending follow-ups. Writes a `resolutions` row. |
 | `confirm <id>` | `product.confirmResolution(id, actor)` | Requester only. Needs a validated resolution. |
-| `reopen <id> <reasonÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦>` | `product.reopen(id, reason, actor)` | Only when the case is `completed` or `escalated`. Sets tickets to `reopened`, adds a follow-up. |
+| `reopen <id> <reasonÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â¦>` | `product.reopen(id, reason, actor)` | Only when the case is `completed` or `escalated`. Sets tickets to `reopened`, adds a follow-up. |
 
 `resolve` output (JSON):
 
@@ -223,3 +223,7 @@ Payloads always include `actorId` when a human acted.
 ## Local operations and draft reviews
 
 `GET /healthz` is anonymous and returns only readiness. `POST /api/cases/{id}/pullrequest` requires `{"approvalId":"A1"}` using the actual pending ID. A successful response includes a `github.review` event with the reviewer, patch, head commit and URL. It does not consume approval. The request uses server-side configuration only. The audit event `reminder.sent` records a reminder key, recipient and authenticated actor.
+
+## Guided tour
+
+The demo server advertises the guide via `GET /api/demo`. Use `POST /api/tour/start` with `{}` to start a read-only requester session. Send its bearer token to `GET /api/tour/me` to see allowed perspectives. `POST /api/tour/switch` takes `{"role":"finance-ops"}` and replaces the session token. `POST /api/tour/logout` ends the session. Guide case reads use `/api/tour/cases`. The guided credentials cannot authorize writes or access standard routes.

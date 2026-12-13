@@ -11,7 +11,7 @@ try {
   const address = app.address();
   assert(address && typeof address !== 'string');
   const url = 'http://127.0.0.1:' + address.port;
-  for (const file of ['/', '/console.js', '/console.css', '/workspace.js', '/views.js']) {
+  for (const file of ['/', '/console.js', '/console.css', '/workspace.js', '/views.js', '/tour.js']) {
     const res = await fetch(url + file);
     assert.equal(res.status, 200, file);
     assert((await res.text()).length > 0);

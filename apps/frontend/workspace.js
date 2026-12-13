@@ -102,7 +102,7 @@ function caseList(rows, overview = false) {
     info.append(
       el('small', w.id + '   /   ' + date(w.updatedAt)),
       el('b', w.problem),
-      el('span', w.classificationLabel || 'Awaiting classification'),
+      el('span', w.classificationLabel || (w.scenario >= 0 ? demoScenarios[w.scenario][1] : 'Awaiting classification')),
     );
     item.append(info, badge(w.status), icon('arrow'));
     wrap.append(item);
@@ -111,7 +111,7 @@ function caseList(rows, overview = false) {
 }
 function overview() {
   heading('Operations overview', 'WORKSPACE');
-  if (user.role === 'administrator') {
+  if (user.role === 'administrator' && !user.rehearsal) {
     const invite = button(
       'Invite requester',
       async () => {
@@ -142,6 +142,7 @@ function overview() {
     ['Open tickets', tickets.filter((t) => t.status !== 'done').length, 'Tickets', 'Tickets'],
     ['Completed cases', work.filter((w) => w.status === 'completed').length, 'check', 'Cases'],
   ]);
+  scenarioCards();
   const grid = el('div', null, 'split');
   const focus = panel('Needs attention', 'Follow-ups');
   for (const i of items.slice(0, 5)) focus.append(workItem(i.w, i.area, i.title, i.note, 'clock'));

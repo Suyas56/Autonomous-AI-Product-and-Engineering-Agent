@@ -19,7 +19,7 @@ zod for schemas. CLI and authenticated HTTP share the engine. See README.md for 
 ```
 npm install
 npm run typecheck          # tsc --noEmit
-npm test                   # 60 deterministic tests, scripted model, no key needed
+npm test                   # 63 deterministic tests, scripted model, no key needed
 npm run seed               # seed the sandbox DB (400 transactions)
 npm run cli -- audit       # verify audit chain; creates data/demo-tokens.json on first run
 npm run eval:live          # real model; needs LLM_API_KEY (and LLM_MODEL). See evaluations/LIVE.md.

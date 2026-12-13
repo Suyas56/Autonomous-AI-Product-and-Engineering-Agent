@@ -121,6 +121,12 @@ export class Orchestrator {
         systemPrompt: this.systemPrompt,
         contextFor: (id) => buildContext(id, this.store),
       });
+      if (!plan.ok && plan.errors.some(message => /^LLM call failed: (Provider |LLM_API_KEY |LLM_MODEL )/.test(message))) {
+        const reason=plan.errors.join('; ');
+        this.audit.append(workflowId, 'step.failed', {step:stepNo,reason});
+        this.escalate(workflowId,reason);
+        return {kind:'paused', status:'escalated'};
+      }
       if (!plan.ok) return this.fail(workflowId, stepNo, `no valid decision after ${plan.attempts} attempt(s): ${plan.errors.join('; ')}`);
 
       this.store.transaction(() => this.applyStateUpdates(workflowId, plan.decision));
