@@ -1,0 +1,38 @@
+name: Container checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.18.0
+      - name: Build and start the Compose service
+        run: docker compose up --build --wait --wait-timeout 90
+      - name: Verify login, ledger and persistence on recreation
+        run: |
+          first=$(docker compose exec -T resolveos node scripts/container-check.mjs)
+          docker compose up --force-recreate --wait --wait-timeout 90
+          second=$(docker compose exec -T resolveos node scripts/container-check.mjs)
+          test -n "$first" && test "$first" = "$second"
+      - name: Exercise the isolated native runner
+        run: |
+          docker pull node:22.18.0-bookworm-slim
+          RESOLVEOS_RUNNER=docker node --input-type=module <<'JS'
+          import { runTestSuite } from './src/tools/test-runner.ts';
+          const result = await runTestSuite('sandbox/collection-dashboard');
+          if (result.passed + result.failed !== 8 || result.timedOut) throw Error(result.output);
+          console.log('Native sandbox tests executed', result.passed, result.failed);
+          JS
+      - if: always()
+        run: docker compose down --volumes

@@ -107,6 +107,11 @@ export function server(config: AppConfig = loadConfig(), provider?: LLMProvider)
     try {
       const url = new URL(req.url ?? '/', 'http://localhost');
       const route = url.pathname;
+      if (req.method === 'GET' && route === '/healthz') {
+        db.prepare('SELECT 1 FROM workflows LIMIT 1').get();
+        const ready = existsSync(path.join(config.sandboxRoot, 'data/collections.db'));
+        return send(ready ? 200 : 503, { ready });
+      }
       if (req.method === 'GET' && ['/', '/console.js', '/workspace.js', '/views.js', '/console.css'].includes(route)) {
         const file = route === '/' ? 'index.html' : route.slice(1);
         const content = readFileSync(path.join(import.meta.dirname, '../frontend', file));
