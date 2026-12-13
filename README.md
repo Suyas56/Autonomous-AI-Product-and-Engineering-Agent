@@ -2,7 +2,7 @@
 
 ResolveOS investigates support reports and turns product requests into reviewable requirements. Start with a vague complaint, inspect the evidence the agent collected, and decide whether to approve a tested repair or ask for more information.
 
-[Watch the demo](demo/ResolveOS.mp4) | [Try all five scenarios](docs/DEMO_SCENARIOS.md) | [Review the results](evaluations/README.md) | [Read the limitations](docs/LIMITATIONS.md)
+[Watch the narrated demo (4:49)](demo/ResolveOS.mp4) | [Subtitles](demo/ResolveOS.srt) | [Try all five scenarios](docs/DEMO_SCENARIOS.md) | [Review the results](evaluations/README.md) | [Read the limitations](docs/LIMITATIONS.md)
 
 ## Start the five-case demo on Windows
 
@@ -118,7 +118,7 @@ Remove-Item Env:NODE_ENV
 
 ## Demonstration
 
-Follow the [five scenario walkthrough](docs/DEMO_SCENARIOS.md). The short video shows all five offline examples followed by the live Gemini results.
+Follow the [five scenario walkthrough](docs/DEMO_SCENARIOS.md). The narrated demo shows all five scripted scenarios and compares saved Gemini runs, including a failed repair and a successful retry.
 
 ## Verification
 
